@@ -1,0 +1,6 @@
+*.iso
+*.iso.gz
+*.o
+*.a
+*.elf
+__pycache__/

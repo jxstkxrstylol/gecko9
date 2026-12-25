@@ -1,0 +1,56 @@
+Stock 9front release 11952, amd64, QEMU TCG, -smp 2, -m 512. Console output as captured.
+
+Build:
+  6c jit.c && 6l -o jit jit.6
+  6c thr.c && 6l -o thr thr.6
+  6a abi.s && 6c abimain.c && 6l -o abi abimain.6 abi.6
+  6c seg.c && 6l -o segp seg.6
+  pcc -o apesel apesel.c -l9
+
+(Kernel "suicide:" lines repeating a DIED message are omitted.)
+
+% ./jit
+A heap, no segflush: DIED jit 386: sys: trap: fault read addr=0x401920 pc=0x401920
+B segflush(heap) = 0
+C heap after segflush: returned 42
+D new brk memory, never flushed: DIED jit 388: sys: trap: fault read addr=0x483978 pc=0x483978
+E segment, no segflush: DIED jit 389: sys: trap: fault read addr=0x7ffffdfff000 pc=0x7ffffdfff000
+F segflush(segment) = 0
+G segment after segflush: returned 1
+H cross-proc write/patch then execute, 20000 rounds: 0 wrong
+
+Note on D: the flushed heap block (0x401920) was in the Data segment; the new memory was in Bss.
+seg.c confirms this:
+
+% ./segp
+Stack     7ffffefff000 7ffffffff000    1
+Text   R    200000   208000    1
+Data        400000   402000    1
+Bss         402000   502000    1
+before 0x481848: DIED
+segflush(one page near the start of the new break memory) = 0
+other page of same segment, after 0x481848: returned 7
+memory grown after the segflush 0x504870: returned 7
+
+% ./abi
+A after syscall (set 1111 2222 3333 4444 5555): bx=0 r12=0 r13=0 r14=4444 r15=5555
+B wrfsbase: DIED abi 393: sys: trap: invalid opcode pc=0x200122
+
+% ./thr
+A after child wrote 2: global=2 stack local=1 privalloc=1
+B child reads *(parent stack ptr) = 7 (parent now holds 8)
+C segment attached by parent after rfork: child thr 397: sys: trap: fault read addr=0x7ffffeffe000 pc=0x2001b7
+D further segattach calls that succeeded: 4, then: virtual memory allocation failed
+E tsemacquire 200ms on empty sem = 0 after 202 ms
+F procs blocked on one semaphore at once: 500
+(D: one segment was already attached by test C, so 5 in total.)
+
+% ./apesel
+A child errno after bad close: 4
+B child select (first use in program) = 0
+A parent errno: 0
+C parent now calls select on the same fd...
+apesel 948: suicide: sys: trap: fault write addr=0x7ffffee7e000 pc=0x2082ab
+
+An earlier apesel that synchronised with rendezvous() after test B hung: the child's
+first select() had moved it to a new rendezvous group.
