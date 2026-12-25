@@ -10,7 +10,8 @@ Native Firefox / Gecko port targeting unmodified stock **9front (`amd64`)** via 
 | **M0** | ELF-to-`a.out` converter, `.init_array` global C++ constructors, vtables, `.data`/`.bss`, `R12` syscall preservation | `9front-11952.amd64` (2 vCPUs) | **PASS** |
 | **M1.1** | `rfork(RFPROC\|RFMEM)` heap-stack threads & contended mutexes (8 threads × 200k increments) | `9front-11952.amd64` (2 vCPUs) | **PASS** |
 | **M1.2** | Condition variables (`cond_signal` bounded queue, `cond_broadcast` barrier) & private-stack C++ `thread_local` | `9front-11952.amd64` (2 vCPUs) | **PASS (20/20)** |
-| **M1.3** | Note / kill-on-crash propagation across `rfork` thread groups | `9front-11952.amd64` | **In Progress** |
+| **M1.3** | Note / kill-on-crash propagation across `rfork` thread groups | `9front-11952.amd64` (2 vCPUs) | **PASS** |
+| **M2.0 (`m2a`)** | `brk` shared-memory growth, 1 MiB-aligned SpiderMonkey GC chunks & `segfree` release | `9front-11952.amd64` (2 vCPUs) | **PASS** |
 
 ## 2027 Roadmap
 
