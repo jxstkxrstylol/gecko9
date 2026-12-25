@@ -1,5 +1,5 @@
 /* M2.0: the GC page backend under contention. */
-#include "../m1/rt.h"
+#include "../m1src/rt.h"
 #include "pages.h"
 
 enum { N = 8, ROUNDS = 200 };

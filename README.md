@@ -12,9 +12,32 @@ Native Firefox / Gecko port targeting unmodified stock **9front (`amd64`)** via 
 | **M1.2** | Condition variables (`cond_signal` bounded queue, `cond_broadcast` barrier) & private-stack C++ `thread_local` | `9front-11952.amd64` (2 vCPUs) | **PASS (20/20)** |
 | **M1.3** | Note / kill-on-crash propagation across `rfork` thread groups | `9front-11952.amd64` (2 vCPUs) | **PASS** |
 | **M2.0 (`m2a`)** | `brk` shared-memory growth, 1 MiB-aligned SpiderMonkey GC chunks & `segfree` release | `9front-11952.amd64` (2 vCPUs) | **PASS** |
+| **M2.1 (`m2b`)** | Native `argc`/`argv` entry, freestanding string/memory primitives, raw file I/O (`open`/`create`/`read`/`write`/`seek`/`close`), `exits` | `9front-11952.amd64` (2 vCPUs) | **PASS** |
+| **M2.2 (`m2c`)** | Recovered M1 runtime + M2.1 startup/libc + M2.0 page allocator across 8 `rfork` threads and `thread_local` | `9front-11952.amd64` (2 vCPUs) | **PASS** |
+
+## Source and Artifact Notes
+
+- The original M1 runtime source was recovered from
+  `/home/jxstkxrsty/Downloads/gecko9-m1-sources.zip` (7 files, SHA-256
+  `3934f41152dd3773c1d9975932fb149007573905457460cb7ca5e65532d000e5`) and
+  copied byte-for-byte to `m1src/`. The download archive and existing milestone
+  binaries remain untouched.
+- `make -C m1src clean all` rebuilds `m1`, `m12`, and `m13`. Rebuilt `m13` is
+  byte-identical to the existing `m13`; rebuilt `m1` and `m12` pass the native
+  M1.1/M1.2 checks (the supplied root `m1`/`m12` are earlier binaries).
+- `m2/Makefile` now builds `m2a-rebuilt` from `../m1src/rt.h` and
+  `../m1src/crt0.s`; the result is byte-identical to the supplied `m2a`
+  (SHA-1 `49a4b7225a8abf08440d40af924abb332aae0c22`) and passes the native
+  M2.0 checks. Supplied `m2/m2a` and root `m1` are preserved.
+- `m2b` is a self-contained M2.1 startup/libc/file-I/O slice; it builds from
+  source and passes native 9front checks.
+- `m2c` integrates the recovered M1 runtime, M2.1 freestanding libc, and M2.0
+  page allocator, with native `argc`/`argv` entry, threads, emulated TLS,
+  crash handling, and file syscalls. See `m2/TEST_RESULTS.md`,
+  `m2b/TEST_RESULTS.md`, and `m2c/TEST_RESULTS.md` for native evidence.
 
 ## 2027 Roadmap
 
-- **Runtime & OS Shim (`M2`–`M3`):** Virtual memory (`segbrk`/`segattach`), clocks, file I/O, and `/net` TCP/UDP sockets.
+- **Runtime & OS Shim (`M2`–`M3`):** Virtual memory (`segbrk`/`segattach`), clocks, file I/O, and `/net` TCP/UDP sockets (`M2.0` GC pages, `M2.1` startup/file I/O, and `M2.2` integrated runtime are verified).
 - **SpiderMonkey JS Shell:** Standalone JavaScript engine execution natively on `9front`.
 - **Single-Process Gecko + Software WebRender (`swgl`):** Direct framebuffer rendering to `/dev/draw` with `/dev/mouse` and `/dev/cons` input.
