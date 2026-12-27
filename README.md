@@ -41,3 +41,7 @@ Native Firefox / Gecko port targeting unmodified stock **9front (`amd64`)** via 
 - **Runtime & OS Shim (`M2`–`M3`):** Virtual memory (`segbrk`/`segattach`), clocks, file I/O, and `/net` TCP/UDP sockets (`M2.0` GC pages, `M2.1` startup/file I/O, and `M2.2` integrated runtime are verified).
 - **SpiderMonkey JS Shell:** Standalone JavaScript engine execution natively on `9front`.
 - **Single-Process Gecko + Software WebRender (`swgl`):** Direct framebuffer rendering to `/dev/draw` with `/dev/mouse` and `/dev/cons` input.
+
+### Recent Updates
+- **M2.3:** Native compatibility work and automated QEMU serial testing.
+- **Firefox 164 & Rust Audit:** Mapped `std` PAL, POSIX (`pthread`/`mmap`/`poll`), and ELF-to-`a.out` requirements.
