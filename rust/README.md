@@ -21,6 +21,14 @@ Linux-hosted cross-compilation of Rust crates to `x86_64-unknown-plan9`
   ELF-to-Plan-9-a.out converter.
 - `scripts/run_probe_vm.py` — runs the linked probe on the stock 9front VM.
 - `logs/probe-vm.log` — recorded native run output from stock 9front.
+- `crates/` — local patched copies of Firefox-vendored crates for Plan 9
+  (upstream licenses preserved):
+  - `crates/getrandom/` — getrandom 0.3.3 with a Plan 9 backend calling cc9
+    `arc4random_buf`.
+- `tests/getrandom-app/` — native getrandom test crate (empty fill,
+  `fill`, `fill_uninit`, `u32`, `u64`, std error conversion).
+- `logs/getrandom-vm.log` — recorded native run of `getrandom-test` on stock
+  9front, ending in `GETRANDOM_TEST_PASS`.
 
 ## Prerequisites
 
@@ -62,4 +70,18 @@ Expected line from `/tmp/app`:
 
 ```text
 build.rs target=plan9 | proc-macro-expanded-on-host | libc::write on cc9
+```
+
+## Build and run a getrandom test
+
+```sh
+CC9=/path/to/cc9 ./rust/tests/getrandom-app/build.sh
+cp rust/target/x86_64-unknown-plan9/release/getrandom-test /tmp/plan9-http/app
+# Serve /tmp/plan9-http/app on 127.0.0.1:18080, then run scripts/run_probe_vm.py.
+```
+
+Expected final line:
+
+```text
+GETRANDOM_TEST_PASS
 ```

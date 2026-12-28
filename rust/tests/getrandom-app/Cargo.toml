@@ -1,0 +1,10 @@
+[package]
+name = "getrandom-test"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+getrandom = { path = "../../crates/getrandom", features = ["std"] }
+
+[patch.crates-io]
+libc = { path = "../../libc" }

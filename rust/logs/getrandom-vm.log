@@ -1,0 +1,33 @@
+
+>>> ip/ipconfig
+ip/ipconfig
+term% 
+
+>>> hget http://10.0.2.2:18080/app > /tmp/app
+hget http://10.0.2.2:18080/app > /tmp/app
+term% 
+
+>>> chmod +x /tmp/app
+chmod +x /tmp/app
+term% 
+
+>>> ls -l /tmp/app
+ls -l /tmp/app
+--rwxrwxrwx M 42 glenda glenda 618171 Dec 28 12:08 /tmp/app
+term% 
+
+>>> /tmp/app
+/tmp/app
+empty_fill_ok
+fill_first=516d6db6623243e04677a485807d93382be3cf6f81c387362cc9b3f22d7178d0
+fill_second=8711f8566b340bda9572747eacb94e496e61f1f523a73b55b991165aa189dde7
+fill_uninit=71863c4bdd145fd45c1cb987648027b2
+u32=b92b035b
+u64=89bd03db339039f4
+GETRANDOM_TEST_PASS
+term% 
+
+>>> echo PROBE_DONE
+echo PROBE_DONE
+PROBE_DONE
+term% 
