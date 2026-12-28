@@ -203,3 +203,65 @@ Untracked file:
 - No commit was created. No push was made. No destructive Git command was used.
 - Build output under `rust/target/` is ignored and not part of the working-tree change set.
 - The external CC9 tree and QEMU VM/harness are outside the repository and were not modified.
+
+---
+
+## Session 2026-12-29 (continued) — Item 1: reproducible cc9 runtime rebuild
+
+### Session identification
+
+- **Date and time:** 2026-12-29, continued after commit `16ae85a`.
+- **Agent / model:** Freebuff CLI / DeepSeek V4.1 Flash High.
+- **Working directory:** `/home/jxstkxrsty/gecko9`; branch `master`.
+
+### Starting state
+
+- HEAD `16ae85a` committed the public mio pipe and native UDP test work.
+- cc9 runtime was only available as reference source under `/home/jxstkxrsty/rust-plan9-cross/ref/cc9/runtime/` and prebuilt archives under `/home/jxstkxrsty/rust-plan9-cross/cc9/lib/`; no in-repo build path existed.
+
+### New discoveries
+
+- The reference cc9 runtime C source compiles with host clang 18 using `-target x86_64-unknown-none-elf -ffreestanding -fno-stack-protector -fno-pic -fno-pie -O2 -nostdlib -I include`. `fs.c` uses `__thread`, so `-femulated-tls` is required to match the base archive (`__emutls_v.*`/`__emutls_get_address`). `-fasynchronous-unwind-tables` produces `.eh_frame` records like the prebuilt objects.
+- `libcc9cxx.a` contains 84 objects. The tracked runtime snapshot covers 9 C files (`fs`, `net9`, `netcompat`, `n9libc`, `poll`, `printf`, `pthread`, `shm9`, `stdio`). The remaining objects (libc++/libc++abi/libunwind, `crt0`, `n9syscall`, `posix_llvm`, `setjmp`, etc.) have no source in that snapshot and remain pinned by the base archive SHA-256 hash.
+- The tracked `n9libc.c` signal() expects `cc9_signal_install()`, but the pinned base `posix_llvm.o` is older and does not export it (it exports `cc9_set_sigh()` and its `sigaction()` calls `cc9_set_sigh()`). A first rebuild attempt failed at link with `undefined symbol: cc9_signal_install`. A tracked `runtime/signal_compat.c` shim now implements `cc9_signal_install()` through the base `sigaction()` so the shared handler table behavior is preserved.
+- Other unresolved symbols found in the new runtime objects are satisfied by the base archive/linker/libm: math functions (`exp`, `floor`, `pow`, ...) come from `libcc9m.a`; `end` comes from `plan9.ld`; `gpu9_ioctl` is a weak reference in `fs.c`.
+- Base archive SHA-256 pins: `libcc9cxx.a` = `f6aa6154ac598bf765f2a24a8e739e7d923d8a12b462997b19aa9e8fe1d87908`, `libcc9m.a` = `cd8ece37220ee5da85ad57e8f007a10c28008da34980527215aa1a4e67517431`.
+
+### New implementation
+
+- Copied pinned cc9 runtime source into `rust/cc9/runtime/` (76 reference files) and generated `rust/cc9/SOURCE.sha256`.
+- Added `rust/cc9/BASE.sha256` with the base archive hashes.
+- Added `rust/cc9/runtime/signal_compat.c` (tracked compatibility shim for the base archive's missing `cc9_signal_install`).
+- Added `rust/cc9/build-runtime.sh`:
+  - verifies `SOURCE.sha256` and `BASE.sha256`;
+  - compiles the 9 runtime .c files plus `signal_compat.c` with clang for `x86_64-unknown-none-elf`;
+  - copies the base archive tree and replaces runtime members with `ar rcsD` (preserves member order; archive has 85 members after adding `signal_compat.o`);
+  - outputs a usable cc9 tree (default `rust/cc9/build/cc9`).
+- Added `rust/cc9/README.md`; updated `rust/README.md` prerequisites; added `/rust/cc9/build/` to `.gitignore`.
+
+**Status:** IMPLEMENTED, BUILT, NATIVE_TESTED (rebuilt runtime used to link and run the existing native MIO test).
+
+### Build results
+
+Initial attempt (failed link): `undefined symbol: cc9_signal_install` referenced by `n9libc.o:(signal)`. Fixed with `signal_compat.c` shim.
+
+Final commands:
+
+```sh
+cd /home/jxstkxrsty/gecko9
+CC9_BASE=/home/jxstkxrsty/rust-plan9-cross/cc9 ./rust/cc9/build-runtime.sh
+rm -f rust/target/x86_64-unknown-plan9/release/mio-test rust/target/x86_64-unknown-plan9/release/deps/mio_test-*
+CC9=/home/jxstkxrsty/gecko9/rust/cc9/build/cc9 ./rust/tests/mio-app/build.sh
+```
+
+Result: script exit 0; output `libcc9cxx.a` SHA-256 `060b284ac739541c99170a32a8b95eabca13dfcd7576d693aaea8bf80eb014d2`; `mio-test` linked (739251 bytes) and `Finished release profile`.
+
+### Test results / native verification
+
+The `mio-test` binary linked against the rebuilt cc9 runtime was downloaded into stock 9front VM and executed. Guest output included all pipe, UDP, and TCP checks and ended with `MIO_TEST_PASS`; host script printed `PROBE_DONE`. This is **NATIVE_TESTED** on stock 9front. Log: `/tmp/mio-vm-cc9rebuilt.log` (session temp; exact lines matched the committed `rust/logs/mio-vm.log` checks).
+
+### Remaining limitations
+
+- The rebuild covers the 9 runtime C files plus `signal_compat.c`; C++ runtime, `crt0`, `n9syscall`, `posix_llvm` and other support objects are not rebuildable from this snapshot and depend on the hash-pinned base archive.
+- Compiler is host `clang` (18.1.3 here), while base archive objects record clang 22.1.8; runtime behavior was tested with the rebuilt objects and passed.
+- Listener readiness and sync connect limits remain (next item).

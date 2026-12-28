@@ -47,6 +47,19 @@ Binaries and build output are intentionally not checked in.
   `library/` directory.
 - Prebuilt cc9 runtime archives: export `CC9` to a tree containing
   `lib/libcc9cxx.a` and `lib/libcc9m.a`.
+- `rust/cc9/` tracks the cc9 runtime C source (`runtime/`), a SHA-256 manifest
+  (`SOURCE.sha256`), pinned base archive hashes (`BASE.sha256`), and
+  `build-runtime.sh`. Rebuild a runtime tree with:
+
+  ```sh
+  CC9_BASE=/path/to/pinned/cc9 ./rust/cc9/build-runtime.sh
+  # output: rust/cc9/build/cc9; set CC9 to that path for test builds
+  ```
+
+  The script compiles the tracked runtime C objects (plus `signal_compat.c`)
+  with clang and replaces them in a hash-verified copy of the base
+  `libcc9cxx.a`. Non-runtime objects (libc++/libc++abi/libunwind, crt0,
+  n9syscall, posix_llvm, ...) remain pinned by `BASE.sha256`.
 - `ld.lld` and `python3` on `PATH` (override linker with `CC9_LLD`).
 - For `scripts/run_probe_vm.py`: export `RUST9_VM_DIR` to the directory
   containing the `vm.py` harness and stock 9front ISO.

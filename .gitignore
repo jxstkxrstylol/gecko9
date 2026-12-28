@@ -6,3 +6,5 @@
 __pycache__/
 /rust/target/
 /rust/probe-crate/target/
+
+/rust/cc9/build/
