@@ -696,6 +696,7 @@ pub const IPPROTO_IP: c_int = 0;
 pub const IPPROTO_TCP: c_int = 6;
 pub const IPPROTO_UDP: c_int = 17;
 pub const IPPROTO_IPV6: c_int = 41;
+pub const IPV6_V6ONLY: c_int = 26;
 
 /* sys/ioctl.h */
 pub const TIOCGWINSZ: c_ulong = 0x5413;

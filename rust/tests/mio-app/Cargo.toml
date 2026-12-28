@@ -1,0 +1,10 @@
+[package]
+name = "mio-test"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+mio = { path = "../../crates/mio", default-features = false, features = ["os-poll", "net", "os-ext"] }
+
+[patch.crates-io]
+libc = { path = "../../libc" }

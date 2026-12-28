@@ -25,10 +25,16 @@ Linux-hosted cross-compilation of Rust crates to `x86_64-unknown-plan9`
   (upstream licenses preserved):
   - `crates/getrandom/` — getrandom 0.3.3 with a Plan 9 backend calling cc9
     `arc4random_buf`.
+  - `crates/mio/` — mio 1.2.4 reusing the poll selector and pipe waker with
+    Plan 9 cfg gates and cc9 API adaptations.
 - `tests/getrandom-app/` — native getrandom test crate (empty fill,
   `fill`, `fill_uninit`, `u32`, `u64`, std error conversion).
 - `logs/getrandom-vm.log` — recorded native run of `getrandom-test` on stock
   9front, ending in `GETRANDOM_TEST_PASS`.
+- `tests/mio-app/` — native mio test crate (`Poll`, `Waker`, connected TCP
+  loopback readiness and read/write).
+- `logs/mio-vm.log` — recorded native run of `mio-test` on stock 9front,
+  ending in `MIO_TEST_PASS`.
 
 ## Prerequisites
 
@@ -85,3 +91,27 @@ Expected final line:
 ```text
 GETRANDOM_TEST_PASS
 ```
+
+## Build and run a mio test
+
+```sh
+CC9=/path/to/cc9 ./rust/tests/mio-app/build.sh
+cp rust/target/x86_64-unknown-plan9/release/mio-test /tmp/plan9-http/app
+# Serve /tmp/plan9-http/app on 127.0.0.1:18080, then run scripts/run_probe_vm.py.
+```
+
+`scripts/run_probe_vm.py` also configures 9front's IPv4 loopback interface
+(`ip/ipconfig loopback /dev/null 127.1 /128`), which stock 9front does not
+bring up by default.
+
+Expected final line:
+
+```text
+MIO_TEST_PASS
+```
+
+The test exercises `Poll`, `Waker`, and readiness/read/write on connected TCP
+loopback streams. It accepts the connection synchronously before registering
+the connected streams: cc9's poll emulation does not yet bridge `/net`'s
+per-protocol `listen` file into `poll(2)` readiness for listening sockets.
+cc9 `connect(2)` is also synchronous even on nonblocking sockets.

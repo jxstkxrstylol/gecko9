@@ -32,6 +32,7 @@ try:
     vm.buf.clear()
     vm.wait_for(b'term% ', 180)
     run('ip/ipconfig', 60)
+    run('ip/ipconfig loopback /dev/null 127.1 /128', 60)
     run('hget http://10.0.2.2:18080/app > /tmp/app', 60)
     run('chmod +x /tmp/app', 30)
     run('ls -l /tmp/app', 30)
