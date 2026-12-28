@@ -77,7 +77,6 @@ pub use waker::Waker;
 pub mod unix {
     //! Unix only extensions.
 
-    #[cfg(not(target_os = "plan9"))]
     pub mod pipe {
         //! Unix pipe.
         //!

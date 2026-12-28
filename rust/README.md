@@ -26,13 +26,15 @@ Linux-hosted cross-compilation of Rust crates to `x86_64-unknown-plan9`
   - `crates/getrandom/` — getrandom 0.3.3 with a Plan 9 backend calling cc9
     `arc4random_buf`.
   - `crates/mio/` — mio 1.2.4 reusing the poll selector and pipe waker with
-    Plan 9 cfg gates and cc9 API adaptations.
+    Plan 9 cfg gates and cc9 API adaptations, including public
+    `mio::unix::pipe` (enabled on Plan 9 with `OwnedFd`-based endpoints).
 - `tests/getrandom-app/` — native getrandom test crate (empty fill,
   `fill`, `fill_uninit`, `u32`, `u64`, std error conversion).
 - `logs/getrandom-vm.log` — recorded native run of `getrandom-test` on stock
   9front, ending in `GETRANDOM_TEST_PASS`.
-- `tests/mio-app/` — native mio test crate (`Poll`, `Waker`, connected TCP
-  loopback readiness and read/write).
+- `tests/mio-app/` — native mio test crate (`Poll`, `Waker`, public
+  `mio::unix::pipe` readiness/read/write, UDP loopback readiness/send/recv,
+  connected TCP loopback readiness and read/write).
 - `logs/mio-vm.log` — recorded native run of `mio-test` on stock 9front,
   ending in `MIO_TEST_PASS`.
 
@@ -110,8 +112,33 @@ Expected final line:
 MIO_TEST_PASS
 ```
 
-The test exercises `Poll`, `Waker`, and readiness/read/write on connected TCP
-loopback streams. It accepts the connection synchronously before registering
-the connected streams: cc9's poll emulation does not yet bridge `/net`'s
-per-protocol `listen` file into `poll(2)` readiness for listening sockets.
-cc9 `connect(2)` is also synchronous even on nonblocking sockets.
+The test exercises `Poll`, `Waker`, public `mio::unix::pipe`
+(`new`, `WRITABLE`/`READABLE` events, `write_all`/`read_exact`),
+UDP loopback readiness and `send_to`/`recv_from`, and
+readiness/read/write on connected TCP loopback streams. It accepts the
+connection synchronously before registering the connected streams: cc9's poll
+emulation does not yet bridge `/net`'s per-protocol `listen` file into
+`poll(2)` readiness for listening sockets. cc9 `connect(2)` is also synchronous
+even on nonblocking sockets.
+
+Known Plan 9 pipe limitation: dropping one pipe end does not produce a
+peer-close (`POLLHUP`) event on the other end with the current cc9 runtime,
+because cc9's `pipe2` fds are bidirectional Plan 9 pipe descriptors. The test
+therefore checks data readiness and transfer, not close notification.
+
+Expected native output now includes:
+
+```text
+pipe_new_ok
+pipe_writable_event_ok
+pipe_set_nonblocking_ok
+pipe_try_io_wouldblock_ok
+pipe_write_ok
+pipe_readable_event_ok
+pipe_read_ok
+udp_send_ok ...
+udp_readable_event_ok
+udp_recv_ok
+```
+
+before the TCP checks and `MIO_TEST_PASS`.

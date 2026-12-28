@@ -17,15 +17,25 @@ term%
 
 >>> ls -l /tmp/app
 ls -l /tmp/app
---rwxrwxrwx M 42 glenda glenda 700248 Dec 28 12:24 /tmp/app
+--rwxrwxrwx M 42 glenda glenda 726193 Dec 28 23:23 /tmp/app
 term% 
 
 >>> /tmp/app
 /tmp/app
 poll_new_ok
 waker_event_ok
-listener_bound=[::]:36658 target=127.0.0.1:36658
-tcp_connected peer=127.0.0.1:46117
+pipe_new_ok
+pipe_writable_event_ok
+pipe_set_nonblocking_ok
+pipe_try_io_wouldblock_ok
+pipe_write_ok
+pipe_readable_event_ok
+pipe_read_ok
+udp_send_ok target=127.0.0.1:46049
+udp_readable_event_ok
+udp_recv_ok
+listener_bound=[::]:63605 target=127.0.0.1:63605
+tcp_connected peer=127.0.0.1:40249
 client_writable_event_ok
 server_readable_event_ok
 server_read_ping_ok
