@@ -1,0 +1,65 @@
+# Plan 9 Rust cross-build support
+
+Linux-hosted cross-compilation of Rust crates to `x86_64-unknown-plan9`
+(cc9 C ABI, stock 9front a.out).
+
+## Contents
+
+- `targets/x86_64-unknown-plan9.json` — custom target spec (uses `rust9-ld`
+  from `PATH`; no host-specific paths).
+- `libc/` — libc 0.2.191 source with Plan 9 support:
+  - `src/lib.rs` selects the Plan 9 module for `target_os = "plan9"`.
+  - `src/plan9.rs` declares the cc9 POSIX-shaped C ABI directly (not
+    9space's `__p9_*` ABI and not native Plan 9 `libp9.a`).
+  - Upstream dual-license notices are preserved in `LICENSE-MIT` and
+    `LICENSE-APACHE`.
+- `probe-crate/` — acceptance probe with a `build.rs`, a host-side
+  proc-macro crate (`probe-macro`), and `libc::write` to stdout.
+- `scripts/rust9-ld` — linker wrapper: `ld.lld` + `plan9.ld` + prebuilt cc9
+  archives (`libcc9cxx.a`, `libcc9m.a`) + `elf2aout.py`.
+- `scripts/plan9.ld`, `scripts/elf2aout.py` — cc9 linker script and
+  ELF-to-Plan-9-a.out converter.
+- `scripts/run_probe_vm.py` — runs the linked probe on the stock 9front VM.
+- `logs/probe-vm.log` — recorded native run output from stock 9front.
+
+## Prerequisites
+
+Binaries and build output are intentionally not checked in.
+
+- Host Rust toolchain `nightly-2026-07-01` (`1.98.0-nightly f46ec5218`) with
+  `rust-src`, with the rust9 `std` overlay applied to that toolchain's
+  `library/` directory.
+- Prebuilt cc9 runtime archives: export `CC9` to a tree containing
+  `lib/libcc9cxx.a` and `lib/libcc9m.a`.
+- `ld.lld` and `python3` on `PATH` (override linker with `CC9_LLD`).
+- For `scripts/run_probe_vm.py`: export `RUST9_VM_DIR` to the directory
+  containing the `vm.py` harness and stock 9front ISO.
+
+## Build the probe
+
+Rustup/cargo defaults point under `$HOME/rust-9front-probe`; override
+`RUSTUP_HOME`, `CARGO_HOME`, or `RUSTUP_TOOLCHAIN` as needed.
+
+```sh
+CC9=/path/to/cc9 ./rust/probe-crate/build.sh
+```
+
+Artifact: `rust/target/x86_64-unknown-plan9/release/app` (override with
+`CARGO_TARGET_DIR`).
+
+## Run natively on stock 9front
+
+Serve the artifact on host loopback port 18080, then run the VM script:
+
+```sh
+mkdir -p /tmp/plan9-http
+cp rust/target/x86_64-unknown-plan9/release/app /tmp/plan9-http/app
+(cd /tmp/plan9-http && python3 -m http.server 18080 --bind 127.0.0.1) &
+RUST9_VM_DIR=/path/to/vm-harness python3 rust/scripts/run_probe_vm.py
+```
+
+Expected line from `/tmp/app`:
+
+```text
+build.rs target=plan9 | proc-macro-expanded-on-host | libc::write on cc9
+```

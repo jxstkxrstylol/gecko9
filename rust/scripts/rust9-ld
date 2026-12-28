@@ -1,0 +1,93 @@
+#!/bin/bash
+# rust9-ld — rustc's linker for the x86_64-unknown-plan9 target.
+# rustc invokes us with gnu-ld-style args (object files, -o OUT, flags). We link
+# with ld.lld against the cc9 substrate (plan9.ld + libcc9cxx.a + libcc9m.a),
+# then run elf2aout so the final -o artifact is a real Plan 9 a.out.
+#
+# Config (env):
+#   CC9        required; directory with lib/libcc9cxx.a and lib/libcc9m.a
+#   CC9_LLD    linker (default: ld.lld from PATH)
+#   CC9_LDS    linker script (default: plan9.ld beside this script)
+#   CC9_LIB    C/C++ runtime archive (default: $CC9/lib/libcc9cxx.a)
+#   CC9_LIBM   math/bare archive (default: $CC9/lib/libcc9m.a)
+#   CC9_ELF2AOUT converter (default: elf2aout.py beside this script)
+#   RUST9_LDLOG optional debug log path
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+: "${CC9:?set CC9 to the cc9 tree containing lib/libcc9cxx.a and lib/libcc9m.a}"
+LLD="${CC9_LLD:-ld.lld}"
+LDS="${CC9_LDS:-$SCRIPT_DIR/plan9.ld}"
+LIB="${CC9_LIB:-$CC9/lib/libcc9cxx.a}"
+LIBM="${CC9_LIBM:-$CC9/lib/libcc9m.a}"
+ELF2AOUT="${CC9_ELF2AOUT:-$SCRIPT_DIR/elf2aout.py}"
+for f in "$LDS" "$LIB" "$LIBM" "$ELF2AOUT"; do
+  [ -f "$f" ] || { echo "rust9-ld: missing file: $f" >&2; exit 2; }
+done
+
+# (Former n9unwind.c shim removed: cc9's libcc9cxx.a now exports REAL
+# _Unwind_GetDataRelBase/_Unwind_GetTextRelBase/_Unwind_GetIPInfo — keeping the
+# no-op shim would collide with them, and could win over the real impls.)
+
+[ -z "${RUST9_LDLOG:-}" ] || printf '%s\0' "$@" >"$RUST9_LDLOG"
+
+# Extract -o OUT; forward everything else to ld.lld. Drop driver-style flags that
+# a raw ld.lld rejects (rustc mostly emits ld-clean args under linker-flavor "ld",
+# but filter the known driver-isms defensively).
+out=""; args=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) out="$2"; shift 2 ;;
+    -o*) out="${1#-o}"; shift ;;
+    -flavor) shift 2 ;;                 # lld universal-driver directive; ld.lld IS gnu-flavor
+    -pie|-no-pie|-nopie) shift ;;
+    -rpath) shift 2 ;;                  # RPATH <dir>: a static Plan 9 a.out needs none
+    *rpath*) shift ;;                   # -rpath=/-rpath,/-Wl,-rpath,$ORIGIN,...: drop any form
+    -z) shift 2 ;;                      # -z <keyword> (e.g. ,origin from rpath): irrelevant, static+plan9.ld
+    -Wl,*) args+=("${1#-Wl,}"); shift ;;
+    # C++ crates (mozjs, mozangle, harfbuzz, fontsan, ...) emit -lstdc++ for the
+    # GNU C++ runtime. cc9's C++ runtime IS libcc9cxx.a (libc++ + libc++abi +
+    # libunwind), which we already put in the link group below — so drop the
+    # request rather than hunt for a libstdc++.a that does not and should not
+    # exist here.
+    -lstdc++|-lc++) shift ;;
+    # Likewise libm/libc/libpthread: cc9 provides these in libcc9cxx.a/libcc9m.a.
+    -lm|-lc|-lpthread|-ldl|-lrt) shift ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+[ -n "$out" ] || { echo "rust9-ld: no -o output in args" >&2; exit 2; }
+
+# Optional GL/EGL substrate (gl9: Mesa + the gl9egl seam). Opt-in via RUST9_GL9,
+# so nothing else that uses rust9-ld pays for it. Anything calling egl*/gl* —
+# servo9's surfman backend, for one — needs these in the link; they are static,
+# because Plan 9 has no dynamic linker.
+#
+# Rasterizer choice, set RUST9_GL9_LLVM=1 for the JIT one:
+#  * default: libgl9mesa.a — softpipe only, the scalar reference rasterizer that
+#    runs on ANY 9front kernel.
+#  * RUST9_GL9_LLVM=1: libgl9mesa-llvm.a (softpipe AND llvmpipe) + libllvm9.a
+#    (LLVM's X86 codegen/MCJIT — what actually JITs the shaders). Much faster
+#    (SIMD, multi-core), but +~165MB of LLVM and it only runs on a wxallow=1
+#    (W^X/JIT) kernel; on a stock kernel llvmpipe faults on its first shader, so
+#    the caller must still pass GALLIUM_DRIVER=softpipe there. Pick llvmpipe at
+#    RUN time with GALLIUM_DRIVER=llvmpipe.
+GL9_OBJS=()
+if [ -n "${RUST9_GL9:-}" ]; then
+  GL9_OBJS+=("${RUST9_GL9}/gl9egl.app.o")
+  if [ -n "${RUST9_GL9_LLVM:-}" ]; then
+    GL9_OBJS+=("${RUST9_GL9}/libgl9mesa-llvm.a")
+    llvm9a="${RUST9_LLVM9:-$SCRIPT_DIR/../../llvm9/_out/libllvm9.a}"
+    [ -f "$llvm9a" ] || { echo "rust9-ld: RUST9_GL9_LLVM set but $llvm9a missing (build llvm9 first)" >&2; exit 2; }
+    GL9_OBJS+=("$llvm9a")
+  else
+    GL9_OBJS+=("${RUST9_GL9}/libgl9mesa.a")
+  fi
+  for f in "${GL9_OBJS[@]}"; do
+    [ -f "$f" ] || { echo "rust9-ld: RUST9_GL9 set but $f missing" >&2; exit 2; }
+  done
+fi
+
+elf="$out.elf"
+"$LLD" -o "$elf" "${args[@]}" -T "$LDS" -static -nostdlib \
+  --start-group ${GL9_OBJS[@]+"${GL9_OBJS[@]}"} "$LIB" "$LIBM" --end-group
+python3 "$ELF2AOUT" "$elf" "$out" >&2

@@ -4,3 +4,5 @@
 *.a
 *.elf
 __pycache__/
+/rust/target/
+/rust/probe-crate/target/

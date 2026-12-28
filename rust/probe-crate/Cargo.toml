@@ -1,0 +1,6 @@
+[workspace]
+members = ["probe-macro", "app"]
+resolver = "2"
+
+[profile.release]
+panic = "unwind"
