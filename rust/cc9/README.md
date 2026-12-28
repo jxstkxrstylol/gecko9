@@ -37,7 +37,7 @@ hash-verified base archive.
 ## Build
 
 ```sh
-CC9_BASE=/home/jxstkxrsty/rust-plan9-cross/cc9 ./rust/cc9/build-runtime.sh
+CC9_BASE=$HOME/rust-plan9-cross/cc9 ./rust/cc9/build-runtime.sh
 ```
 
 Output defaults to `rust/cc9/build/cc9` (override with `CC9_OUT`). The output
