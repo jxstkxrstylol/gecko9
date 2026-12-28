@@ -12,6 +12,7 @@ const PIPE_RECV: Token = Token(4);
 const PIPE_SEND: Token = Token(5);
 const UDP_A: Token = Token(6);
 const UDP_B: Token = Token(7);
+const LISTENER: Token = Token(8);
 
 fn wait_for<F>(
     poll: &mut Poll,
@@ -117,15 +118,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     poll.registry().deregister(&mut udp_a)?;
     poll.registry().deregister(&mut udp_b)?;
 
-    let listener = TcpListener::bind("127.0.0.1:0".parse::<SocketAddr>()?)?;
+    let mut listener = TcpListener::bind("127.0.0.1:0".parse::<SocketAddr>()?)?;
     let bound = listener.local_addr()?;
     // cc9 announce is wildcard and reports [::]:port; connect over IPv4 loopback.
     let target: SocketAddr = format!("127.0.0.1:{}", bound.port()).parse()?;
     println!("listener_bound={bound} target={target}");
 
+    poll.registry().register(&mut listener, LISTENER, Interest::READABLE)?;
+    poll.poll(&mut events, Some(Duration::from_millis(150)))?;
+    if events
+        .iter()
+        .any(|event| event.token() == LISTENER && event.is_readable())
+    {
+        return Err("listener reported readable before any connection".into());
+    }
+    println!("listener_idle_ok");
+
     let mut client = TcpStream::connect(target)?;
+    println!("tcp_connect_ok");
+    wait_for(&mut poll, &mut events, "listener readable event", |event| {
+        event.token() == LISTENER && event.is_readable()
+    })?;
+    println!("listener_readable_event_ok");
     let (mut server, peer) = listener.accept()?;
-    println!("tcp_connected peer={peer}");
+    println!("tcp_accept_ok peer={peer}");
+    poll.registry().deregister(&mut listener)?;
 
     poll.registry().register(
         &mut client,

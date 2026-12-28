@@ -127,12 +127,14 @@ MIO_TEST_PASS
 
 The test exercises `Poll`, `Waker`, public `mio::unix::pipe`
 (`new`, `WRITABLE`/`READABLE` events, `write_all`/`read_exact`),
-UDP loopback readiness and `send_to`/`recv_from`, and
-readiness/read/write on connected TCP loopback streams. It accepts the
-connection synchronously before registering the connected streams: cc9's poll
-emulation does not yet bridge `/net`'s per-protocol `listen` file into
-`poll(2)` readiness for listening sockets. cc9 `connect(2)` is also synchronous
-even on nonblocking sockets.
+UDP loopback readiness and `send_to`/`recv_from`, listener readiness
+(`TcpListener` registered with `READABLE`, idle check, readable event after
+connect, then `accept`), and readiness/read/write on connected TCP loopback
+streams. Listener readiness is provided by the tracked cc9 runtime
+(`rust/cc9/runtime/net9.c` + `poll.c`): `poll()` on an announced TCP listener
+uses a helper thread blocked in `/net/.../listen` to prefetch one pending
+connection instead of starting the generic ctl-fd reader. cc9 `connect(2)` is
+still synchronous even on nonblocking sockets.
 
 Known Plan 9 pipe limitation: dropping one pipe end does not produce a
 peer-close (`POLLHUP`) event on the other end with the current cc9 runtime,
@@ -152,6 +154,11 @@ pipe_read_ok
 udp_send_ok ...
 udp_readable_event_ok
 udp_recv_ok
+listener_bound=... target=...
+listener_idle_ok
+tcp_connect_ok
+listener_readable_event_ok
+tcp_accept_ok peer=...
 ```
 
-before the TCP checks and `MIO_TEST_PASS`.
+before the connected TCP stream checks and `MIO_TEST_PASS`.

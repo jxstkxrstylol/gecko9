@@ -17,7 +17,11 @@ Original upstream license and notice files are preserved in each crate.
     cfg gates selecting the poll backend, pipe waker, TCP/UDP modules, and
     `os-ext` fd APIs. UDP loopback readiness and `send_to`/`recv_from` are
     now covered by the native `tests/mio-app` run (`udp_send_ok`,
-    `udp_readable_event_ok`, `udp_recv_ok`).
+    `udp_readable_event_ok`, `udp_recv_ok`). Listener readiness is covered by
+    registering `TcpListener` with `READABLE`, checking no event before
+    connect, then accepting after the readable event
+    (`listener_idle_ok`, `listener_readable_event_ok`, `tcp_accept_ok`), using
+    the tracked cc9 runtime's listener bridge.
   - Uses cc9 `accept4`, `pipe2`, and `fcntl` paths for nonblocking sockets
     and the pipe waker.
   - Adapts the pipe waker to `OwnedFd` plus `libc::read`/`libc::write`

@@ -32,18 +32,44 @@
 #include <netinet/tcp.h>
 #include <arpa/inet.h>
 #include <netdb.h>
+#include <pthread.h>
 
 extern long n9_open(const char *, int);
 extern long n9_close(int);
 extern long n9_pread(int, void *, long, long long);
 extern long n9_pwrite(int, const void *, long, long long);
 extern long n9_dup(int, int);
+extern long n9_sleep(long);
 extern int cc9_errno_from_errstr(void);
 extern int cc9_errno_from_errstr_or(int);
 extern void n9_semacquire(int *, int);
 extern void n9_semrelease(int *, int);
+extern long n9_tsemacquire(int *, long);
+extern void cc9_poll_wake(void);
 
 #define NS_MAX 64
+
+/* Readiness for an announced TCP listener. /net exposes a pending connection
+ * only by opening .../listen, which blocks; there is no readiness file. poll()
+ * cannot start its generic reader thread on the listener's ctl fd (that just
+ * reads the status text). Keep one connection fetched ahead in a small queue
+ * slot: a helper thread blocks in .../listen, moves the new connection's data
+ * fd into pending, and poll reports POLLIN. accept() consumes the slot and
+ * lets the helper fetch the next connection. One slot is enough for
+ * level-triggered readiness; the kernel listen backlog holds extra callers. */
+typedef struct cc9_listener {
+	int conn;                    /* /net/tcp/<conn> */
+	int fd;                      /* announced ctl fd, for trace/close */
+	int lock;                    /* binary sem guarding fields below */
+	int wake;                    /* sem waking accept() waiters */
+	int go;                      /* sem letting acceptor fetch next conn */
+	int dead;                    /* listener fd closed */
+	int refs;                    /* ns_lock-protected references */
+	int has_pending;
+	int pending_data;            /* accepted connection data fd */
+	int pending_ctl;             /* accepted connection listen/ctl fd */
+	int pending_conn;            /* accepted connection /net conn number */
+} cc9_listener;
 
 typedef struct {
 	int fd;          /* the caller's socket fd (-1 = free) */
@@ -56,6 +82,7 @@ typedef struct {
 	int ka_ms;       /* TCP_KEEPIDLE interval in ms, 0 = /net default */
 	unsigned short bind_port;
 	unsigned int bind_ip;    /* network order */
+	cc9_listener *lst;       /* non-null once listener readiness was polled */
 } ns_ent;
 
 static ns_ent ns_tab[NS_MAX];
@@ -106,14 +133,26 @@ static ns_ent *ns_new(int fd) {
 	return 0;
 }
 
+static void listener_put(cc9_listener *ls);
+static void listener_close(int fd, cc9_listener *ls);
+
 /* fs.c close() calls this so a reused fd number can't hit a stale entry. Frees the
  * slot under the lock; closes the parked ctl OUTSIDE it (close is I/O). */
 void cc9_net_onclose(int fd) {
 	int ctl = -1;
+	cc9_listener *ls = 0;
 	n9_semacquire(&ns_lock, 1);
 	ns_ent *e = ns_find(fd);
-	if (e) { ctl = e->ctl; e->fd = -1; }
+	if (e) {
+		ctl = e->ctl;
+		if (e->type == SOCK_STREAM && e->state == 2 && e->lst) {
+			ls = e->lst;      /* transfer the table's reference */
+			e->lst = 0;
+		}
+		e->fd = -1;
+	}
 	n9_semrelease(&ns_lock, 1);
+	if (ls) listener_close(fd, ls);
 	if (ctl >= 0) n9_close(ctl);
 }
 
@@ -131,6 +170,154 @@ static int read_conn_number(int fd) {
 	for (char *p = buf; *p; p++)
 		if (*p >= '0' && *p <= '9') { num = atoi(p); break; }
 	return num;
+}
+
+static void listener_put(cc9_listener *ls) {
+	n9_semacquire(&ns_lock, 1);
+	int left = --ls->refs;
+	n9_semrelease(&ns_lock, 1);
+	if (left == 0) free(ls);
+}
+
+static cc9_listener *listener_get(int fd) {
+	n9_semacquire(&ns_lock, 1);
+	ns_ent *e = ns_find(fd);
+	cc9_listener *ls = 0;
+	if (e && e->type == SOCK_STREAM && e->state == 2 && e->lst) {
+		ls = e->lst;
+		ls->refs++;
+	}
+	n9_semrelease(&ns_lock, 1);
+	return ls;
+}
+
+static void listener_close(int fd, cc9_listener *ls) {
+	int pd, pc;
+	n9_semacquire(&ls->lock, 1);
+	ls->dead = 1;
+	pd = ls->pending_data;
+	pc = ls->pending_ctl;
+	ls->has_pending = 0;
+	ls->pending_data = -1;
+	ls->pending_ctl = -1;
+	n9_semrelease(&ls->lock, 1);
+	/* Wake an accept() waiter and the acceptor thread (it may be parked on
+	 * go with a pending connection, or blocked in /net/.../listen). */
+	n9_semrelease(&ls->wake, 1);
+	n9_semrelease(&ls->go, 1);
+	/* Still open: hangs up the announced conv and wakes the blocked listen open. */
+	n9_pwrite(fd, "hangup", 6, -1);
+	cc9_poll_wake();
+	if (pd >= 0) n9_close(pd);
+	if (pc >= 0) n9_close(pc);
+	listener_put(ls);
+}
+
+static void *listener_accept_main(void *arg) {
+	cc9_listener *ls = arg;
+	for (;;) {
+		n9_semacquire(&ls->go, 1);
+		n9_semacquire(&ls->lock, 1);
+		int dead = ls->dead;
+		n9_semrelease(&ls->lock, 1);
+		if (dead) break;
+
+		char path[48];
+		snprintf(path, sizeof path, "/net/tcp/%d/listen", ls->conn);
+		long lfd = n9_open(path, O_RDWR);   /* blocks until a caller arrives */
+		if (lfd < 0) {
+			n9_semacquire(&ls->lock, 1);
+			dead = ls->dead;
+			n9_semrelease(&ls->lock, 1);
+			if (dead) break;
+			n9_sleep(20);
+			n9_semrelease(&ls->go, 1);
+			continue;
+		}
+		int newconn = read_conn_number((int)lfd);
+		if (newconn < 0) {
+			n9_close((int)lfd);
+			n9_semacquire(&ls->lock, 1);
+			dead = ls->dead;
+			n9_semrelease(&ls->lock, 1);
+			if (dead) break;
+			n9_sleep(20);
+			n9_semrelease(&ls->go, 1);
+			continue;
+		}
+		snprintf(path, sizeof path, "/net/tcp/%d/data", newconn);
+		long data = n9_open(path, O_RDWR);
+		if (data < 0) {
+			n9_close((int)lfd);
+			n9_semacquire(&ls->lock, 1);
+			dead = ls->dead;
+			n9_semrelease(&ls->lock, 1);
+			if (dead) break;
+			n9_sleep(20);
+			n9_semrelease(&ls->go, 1);
+			continue;
+		}
+		n9_semacquire(&ls->lock, 1);
+		if (ls->dead) {
+			n9_semrelease(&ls->lock, 1);
+			n9_close((int)lfd);
+			n9_close((int)data);
+			break;
+		}
+		ls->pending_data = (int)data;
+		ls->pending_ctl = (int)lfd;
+		ls->pending_conn = newconn;
+		ls->has_pending = 1;
+		n9_semrelease(&ls->lock, 1);
+		cc9_poll_wake();
+		n9_semrelease(&ls->wake, 1);
+		/* Wait for accept() to pop this slot before taking the next conn. */
+	}
+	listener_put(ls);
+	return 0;
+}
+
+/* Called by poll() when checking POLLIN on fd. Returns -1 when fd is not a
+ * TCP listener, 0 when a listener has no pending connection, 1 when ready. */
+int cc9_net_listener_poll(int fd) {
+	if (!ns_inited) return -1;
+	n9_semacquire(&ns_lock, 1);
+	ns_ent *e = ns_find(fd);
+	if (!e || e->type != SOCK_STREAM || e->state != 2) {
+		n9_semrelease(&ns_lock, 1);
+		return -1;
+	}
+	cc9_listener *ls = e->lst;
+	if (!ls) {
+		ls = malloc(sizeof *ls);
+		if (!ls) {
+			n9_semrelease(&ns_lock, 1);
+			return 0;
+		}
+		memset(ls, 0, sizeof *ls);
+		ls->conn = e->conn;
+		ls->fd = fd;
+		ls->lock = 1;
+		ls->go = 1;
+		ls->pending_data = -1;
+		ls->pending_ctl = -1;
+		ls->refs = 2;      /* one for ns_ent, one for the acceptor thread */
+		e->lst = ls;
+		pthread_t t;
+		if (pthread_create(&t, 0, listener_accept_main, ls) == 0) {
+			pthread_detach(t);
+		} else {
+			e->lst = 0;
+			n9_semrelease(&ns_lock, 1);
+			free(ls);
+			return 0;
+		}
+	}
+	n9_semacquire(&ls->lock, 1);
+	int ready = ls->has_pending;
+	n9_semrelease(&ls->lock, 1);
+	n9_semrelease(&ns_lock, 1);
+	return ready ? 1 : 0;
 }
 
 /* `dflt` is the errno for an errstr this build doesn't recognise. It must be per
@@ -315,6 +502,51 @@ int accept4(int fd, struct sockaddr *sa, socklen_t *salen, int flags) {
 int accept(int fd, struct sockaddr *sa, socklen_t *salen) {
 	ns_ent *e = ns_get(fd);
 	if (!e || e->state != 2) { errno = e ? EINVAL : ENOTSOCK; return -1; }
+	cc9_listener *ls = listener_get(fd);
+	if (ls) {
+		for (;;) {
+			n9_semacquire(&ls->lock, 1);
+			if (ls->has_pending) {
+				int data = ls->pending_data;
+				int lfd = ls->pending_ctl;
+				int newconn = ls->pending_conn;
+				ls->has_pending = 0;
+				ls->pending_data = -1;
+				ls->pending_ctl = -1;
+				n9_semrelease(&ls->lock, 1);
+				n9_semrelease(&ls->go, 1);   /* let the acceptor fetch another */
+				ns_ent *ne = ns_new(data);
+				if (!ne) {
+					n9_close(data);
+					n9_close(lfd);
+					listener_put(ls);
+					errno = EMFILE;
+					return -1;
+				}
+				ne->conn = newconn;
+				ne->type = SOCK_STREAM;
+				ne->state = 3;
+				ne->ctl = lfd;   /* the listen fd IS the new conn's ctl */
+				if (sa && salen) getpeername(data, sa, salen);
+				listener_put(ls);
+				return data;
+			}
+			int dead = ls->dead;
+			n9_semrelease(&ls->lock, 1);
+			if (dead) {
+				listener_put(ls);
+				errno = ECONNABORTED;
+				return -1;
+			}
+			int fl = fcntl(fd, F_GETFL);
+			if (fl >= 0 && (fl & O_NONBLOCK)) {
+				listener_put(ls);
+				errno = EAGAIN;
+				return -1;
+			}
+			n9_tsemacquire(&ls->wake, 100);
+		}
+	}
 	char path[48];
 	snprintf(path, sizeof path, "/net/%s/%d/listen", ns_proto(e), e->conn);
 	long lfd = n9_open(path, O_RDWR);   /* blocks until a caller arrives */

@@ -220,7 +220,8 @@ static int was_interrupted(void){
 /* Wake every reactor parked on poll_sem, not just one (see poll_waiters). At
  * least one token so a reactor about to park doesn't miss it; extra tokens from
  * a racy count are drained by the spurious wake that consumes them. */
-static void poll_wake(void){ int w = poll_waiters; n9_semrelease(&poll_sem, w > 0 ? w : 1); }
+void cc9_poll_wake(void){ int w = poll_waiters; n9_semrelease(&poll_sem, w > 0 ? w : 1); }
+#define poll_wake cc9_poll_wake
 
 static unsigned ring_avail(cc9_pfd *p){ return p->head - p->tail; }
 static unsigned ring_space(cc9_pfd *p){ return p->bufsz - ring_avail(p); }
@@ -648,6 +649,7 @@ void cc9_poll_flush_all(void){
 }
 
 int poll(struct pollfd *fds, nfds_t nfds, int timeout){
+	extern int cc9_net_listener_poll(int);
 	long deadline = timeout > 0 ? now_ms() + timeout : 0;
 	for(;;){
 		int ready = 0;
@@ -655,15 +657,20 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout){
 			fds[i].revents = 0;
 			if(fds[i].fd < 0) continue;
 			if(fds[i].events & POLLIN){
-				cc9_pfd *p = ensure(fds[i].fd, 1);
-				if(!p){ fds[i].revents |= POLLNVAL; ready++; continue; }
-				n9_semacquire(&p->lock, 1);
-				unsigned avail = ring_avail(p);
-				int eof = p->eof, err = p->err;
-				n9_semrelease(&p->lock, 1);
-				if(avail) fds[i].revents |= POLLIN;
-				if(eof) fds[i].revents |= POLLIN | POLLHUP;
-				if(err) fds[i].revents |= POLLERR;
+				int lr = cc9_net_listener_poll(fds[i].fd);
+				if(lr >= 0){
+					if(lr) fds[i].revents |= POLLIN;
+				} else {
+					cc9_pfd *p = ensure(fds[i].fd, 1);
+					if(!p){ fds[i].revents |= POLLNVAL; ready++; continue; }
+					n9_semacquire(&p->lock, 1);
+					unsigned avail = ring_avail(p);
+					int eof = p->eof, err = p->err;
+					n9_semrelease(&p->lock, 1);
+					if(avail) fds[i].revents |= POLLIN;
+					if(eof) fds[i].revents |= POLLIN | POLLHUP;
+					if(err) fds[i].revents |= POLLERR;
+				}
 			}
 			if(fds[i].events & POLLOUT){
 				cc9_pfd *p = lookup(fds[i].fd);

@@ -265,3 +265,80 @@ The `mio-test` binary linked against the rebuilt cc9 runtime was downloaded into
 - The rebuild covers the 9 runtime C files plus `signal_compat.c`; C++ runtime, `crt0`, `n9syscall`, `posix_llvm` and other support objects are not rebuildable from this snapshot and depend on the hash-pinned base archive.
 - Compiler is host `clang` (18.1.3 here), while base archive objects record clang 22.1.8; runtime behavior was tested with the rebuilt objects and passed.
 - Listener readiness and sync connect limits remain (next item).
+
+---
+
+## Session 2026-12-29 (continued) — Item 2: real listening-socket readiness
+
+### Session identification
+
+- **Date and time:** 2026-12-29, continued after commit `f98ea17`.
+- **Agent / model:** Freebuff CLI / DeepSeek V4.1 Flash High.
+- **Working directory:** `/home/jxstkxrsty/gecko9`; branch `master`.
+
+### Starting state
+
+- HEAD `f98ea17` added the pinned cc9 runtime source and rebuild script.
+- Native `mio-test` passed with the rebuilt cc9 runtime, but TCP still used the synchronous `listener.accept()` workaround before registering connected streams.
+
+### New discoveries
+
+- 9front's `/net/tcp/N/listen` file has no nonblocking readiness interface: `open` blocks in `devip.c` `Qlisten` on `sleep(&cv->listenr, ...)` until an incoming connection is queued, then returns the new connection's ctl fd.
+- Treating the listener's ctl fd as a generic poll fd is wrong: the generic cc9 poll reader thread `pread`s the ctl file (status text) rather than listening for connections.
+- Writing `hangup` to the announced listener ctl triggers 9front `tcphangup` -> `localclose`, which calls `wakeup(&s->listenr)` and `qhangup(s->rq)` so a blocked `listen` open returns `"listen hungup"`.
+- A prefetch helper thread plus one pending-connection slot in cc9 is sufficient for level-triggered readiness: while a connection is prefetched `poll()` reports `POLLIN`; after `accept()` pops it, the helper blocks in `/net/tcp/N/listen` again to fetch the next connection. Additional callers remain in the kernel listen backlog.
+
+### New implementation
+
+- `rust/cc9/runtime/net9.c`:
+  - Added per-listener `cc9_listener` state with a refcount, one pending connection slot, and helper thread `listener_accept_main` that blocks in `/net/tcp/N/listen`, reads the new conn number, opens `/net/tcp/M/data`, and queues the data/listen fds.
+  - Added `cc9_net_listener_poll(fd)` returning `-1` for non-listeners, `0` for a listener with no pending connection, and `1` when pending; starts the helper lazily on first poll.
+  - Updated `accept()` to consume a prefetched pending connection, wake the helper via the `go` semaphore, and return `EAGAIN` for `O_NONBLOCK` listeners when no connection is pending (or `ECONNABORTED` after close).
+  - Updated `cc9_net_onclose()`/`listener_close()` to mark the listener dead, wake waiters, send `hangup` to the ctl (before the fd is closed), close any prefetched connection fds, and release references safely.
+- `rust/cc9/runtime/poll.c`:
+  - Exported `cc9_poll_wake()` for the net listener helper.
+  - In `poll()`'s `POLLIN` path, calls `cc9_net_listener_poll(fd)` first; for a TCP listener it reports readiness from the pending slot and skips the generic ctl-fd reader thread. Non-listeners use the original ring path unchanged.
+- `rust/tests/mio-app/src/main.rs`:
+  - Registers `TcpListener` with `LISTENER`/`READABLE`, checks it is not readable before any connect (`listener_idle_ok`), connects, waits for the listener readable event (`listener_readable_event_ok`), then calls `accept()` (`tcp_accept_ok`) and deregisters the listener. Removed the synchronous accept-before-register workaround.
+- Updated `rust/cc9/SOURCE.sha256` for changed runtime sources and updated docs/log.
+
+**Status:** IMPLEMENTED, BUILT, NATIVE_TESTED.
+
+### Build results
+
+```sh
+cd /home/jxstkxrsty/gecko9
+CC9_BASE=/home/jxstkxrsty/rust-plan9-cross/cc9 ./rust/cc9/build-runtime.sh
+rm -f rust/target/x86_64-unknown-plan9/release/mio-test rust/target/x86_64-unknown-plan9/release/deps/mio_test-*
+CC9=/home/jxstkxrsty/gecko9/rust/cc9/build/cc9 ./rust/tests/mio-app/build.sh
+```
+
+Result: runtime build exit 0; output `libcc9cxx.a` SHA-256 `aab230a9ea3ccd873314a2951b292d923eb1e9a6ae6e24eeb2e08f9b7cd8693b`; `mio-test` linked (744691 bytes) and `Finished release profile`.
+
+### Test results / native verification
+
+The `mio-test` binary linked against the rebuilt cc9 runtime was downloaded to the stock 9front QEMU VM and executed. Guest output:
+
+```text
+listener_bound=[::]:49396 target=127.0.0.1:49396
+listener_idle_ok
+tcp_connect_ok
+listener_readable_event_ok
+tcp_accept_ok peer=127.0.0.1:43096
+client_writable_event_ok
+server_readable_event_ok
+server_read_ping_ok
+client_readable_event_ok
+client_read_pong_ok
+MIO_TEST_PASS
+```
+
+Host script printed `PROBE_DONE` and exited 0. Full log: `rust/logs/mio-vm.log`.
+
+### Remaining limitations
+
+- Listener readiness is implemented for TCP stream listeners only. The helper keeps one prefetched connection; extra connections stay in the kernel listen backlog and are fetched after each accept. If two connections are queued, a second nonblocking accept immediately after draining the first slot can return `EAGAIN` until the helper fetches the next connection.
+- `connect(2)` remains synchronous even on nonblocking sockets; pollable connect completion/`SO_ERROR` is still next-session item 3.
+- Pipe peer-close (`POLLHUP` after dropping the other pipe end) is still not reported by cc9 `pipe2`.
+- Unix-domain sockets remain disabled (no Plan 9 `std::os::unix::net`).
+- The cc9 runtime rebuild still depends on the hash-pinned base archive for non-C runtime objects.

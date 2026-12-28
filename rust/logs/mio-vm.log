@@ -17,7 +17,7 @@ term%
 
 >>> ls -l /tmp/app
 ls -l /tmp/app
---rwxrwxrwx M 42 glenda glenda 726193 Dec 28 23:23 /tmp/app
+--rwxrwxrwx M 42 glenda glenda 744691 Dec 28 23:44 /tmp/app
 term% 
 
 >>> /tmp/app
@@ -31,11 +31,14 @@ pipe_try_io_wouldblock_ok
 pipe_write_ok
 pipe_readable_event_ok
 pipe_read_ok
-udp_send_ok target=127.0.0.1:46049
+udp_send_ok target=127.0.0.1:53646
 udp_readable_event_ok
 udp_recv_ok
-listener_bound=[::]:63605 target=127.0.0.1:63605
-tcp_connected peer=127.0.0.1:40249
+listener_bound=[::]:49396 target=127.0.0.1:49396
+listener_idle_ok
+tcp_connect_ok
+listener_readable_event_ok
+tcp_accept_ok peer=127.0.0.1:43096
 client_writable_event_ok
 server_readable_event_ok
 server_read_ping_ok

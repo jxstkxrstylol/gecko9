@@ -46,3 +46,14 @@ when present. Use it as `CC9` for `rust/tests/*/build.sh`.
 
 The compiler defaults to `clang` (override with `CC9_CLANG`). The generated
 objects are not committed.
+
+## Listener readiness
+
+The tracked `runtime/net9.c` and `runtime/poll.c` include the listener-readiness
+bridge used by mio: `poll()` special-cases an announced TCP listener and asks
+`cc9_net_listener_poll()` to start one helper thread per listener. That helper
+blocks in `/net/tcp/N/listen`, opens the accepted connection's data fd, and
+queues it as one pending connection. `poll()` reports `POLLIN` while the queue
+is non-empty; `accept()` consumes the queue slot (respecting `O_NONBLOCK`) and
+wakes the helper to fetch the next connection. Closing the listener sends
+`hangup` to the ctl to unblock the helper and closes any prefetched fds.
