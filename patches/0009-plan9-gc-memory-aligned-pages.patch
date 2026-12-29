@@ -1,0 +1,59 @@
+diff --git a/js/src/gc/BufferAllocator.cpp b/js/src/gc/BufferAllocator.cpp
+index 1eac2c93ac..669243419f 100644
+--- a/js/src/gc/BufferAllocator.cpp
++++ b/js/src/gc/BufferAllocator.cpp
+@@ -3747,8 +3747,9 @@ void BufferAllocator::freeLarge(void* alloc) {
+ 
+ bool BufferAllocator::shrinkLarge(LargeBuffer* buffer, size_t newBytes) {
+   MOZ_ASSERT(IsLargeAllocSize(newBytes));
+-#ifdef XP_WIN
+-  // Can't unmap part of a region mapped with VirtualAlloc on Windows.
++#if defined(XP_WIN) || defined(XP_PLAN9)
++  // Can't unmap part of a region mapped with VirtualAlloc on Windows, or a
++  // malloc-backed mapping on Plan 9.
+   //
+   // It is possible to decommit the physical pages so we could do that and
+   // track virtual size as well as committed size. This would also allow us to
+diff --git a/js/src/gc/Memory.cpp b/js/src/gc/Memory.cpp
+index 14417c41e9..95d0a07316 100644
+--- a/js/src/gc/Memory.cpp
++++ b/js/src/gc/Memory.cpp
+@@ -266,7 +266,7 @@ static inline void UnmapInternal(void* region, size_t length) {
+ 
+ #ifdef XP_WIN
+   MOZ_RELEASE_ASSERT(VirtualFree(region, 0, MEM_RELEASE) != 0);
+-#elif defined(__wasi__)
++#elif defined(__wasi__) || defined(XP_PLAN9)
+   free(region);
+ #else
+   if (munmap(region, length)) {
+@@ -584,6 +584,20 @@ void* MapAlignedPages(size_t length, size_t alignment,
+   MOZ_ASSERT(region != nullptr);
+   memset(region, 0, length);
+   return region;
++#elif defined(XP_PLAN9)
++  // cc9's mmap/munmap are malloc-backed shims and cannot trim or unmap a
++  // subrange of a mapping the way MapAlignedPages expects. Allocate aligned
++  // zeroed regions directly and release them with free() in UnmapInternal.
++  void* region = nullptr;
++  if (int err = posix_memalign(&region, alignment, length)) {
++    MOZ_ASSERT(err == ENOMEM);
++    (void)err;
++    return nullptr;
++  }
++  MOZ_ASSERT(region != nullptr);
++  memset(region, 0, length);
++  RecordMemoryAlloc(length);
++  return region;
+ #else
+ 
+ #  ifdef JS_64BIT
+@@ -1230,7 +1244,7 @@ static inline void ProtectMemory(void* region, size_t length, PageAccess prot) {
+   DWORD oldProtect;
+   MOZ_RELEASE_ASSERT(VirtualProtect(region, length, DWORD(prot), &oldProtect) !=
+                      0);
+-#elif defined(__wasi__)
++#elif defined(__wasi__) || defined(XP_PLAN9)
+   /* nothing */
+ #else
+   MOZ_RELEASE_ASSERT(mprotect(region, length, int(prot)) == 0);

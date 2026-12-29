@@ -1,0 +1,36 @@
+
+>>> ip/ipconfig
+ip/ipconfig
+term% 
+
+>>> hget http://10.0.2.2:18080/app > /tmp/js
+hget http://10.0.2.2:18080/app > /tmp/js
+term% 
+
+>>> chmod +x /tmp/js
+chmod +x /tmp/js
+term% 
+
+>>> hget http://10.0.2.2:18080/test.js > /tmp/test.js
+hget http://10.0.2.2:18080/test.js > /tmp/test.js
+term% 
+
+>>> /tmp/js /tmp/test.js
+/tmp/js /tmp/test.js
+2
+HELLO
+true
+{"a":1,"b":[2,3]}
+50000
+gc ok
+term% 
+
+>>> /tmp/js -e 'print(1+1)'
+/tmp/js -e 'print(1+1)'
+2
+term% 
+
+>>> echo JS_STRESS_DONE
+echo JS_STRESS_DONE
+JS_STRESS_DONE
+term% 

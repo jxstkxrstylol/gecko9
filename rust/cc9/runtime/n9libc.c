@@ -50,6 +50,10 @@ static Header *kr_freep = 0;
 static void free_u(void *ap){
 	if(!ap) return;
 	if(((unsigned long*)ap)[-1] == CC9_ALIGN_MAGIC) ap = *(void**)((char*)ap - 16);
+	/* aligned_alloc can be freed before malloc_u has ever initialized the
+	 * K&R list (small allocations use bump_alloc). Seed the sentinel here so
+	 * the list walk below never dereferences a null kr_freep. */
+	if(kr_freep == 0){ kr_base.s.ptr = kr_freep = &kr_base; kr_base.s.size = 0; }
 	Header *bp = (Header*)ap - 1, *p;
 	for(p = kr_freep; !(bp > p && bp < p->s.ptr); p = p->s.ptr)
 		if(p >= p->s.ptr && (bp > p || bp < p->s.ptr)) break;

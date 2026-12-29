@@ -342,3 +342,119 @@ Host script printed `PROBE_DONE` and exited 0. Full log: `rust/logs/mio-vm.log`.
 - Pipe peer-close (`POLLHUP` after dropping the other pipe end) is still not reported by cc9 `pipe2`.
 - Unix-domain sockets remain disabled (no Plan 9 `std::os::unix::net`).
 - The cc9 runtime rebuild still depends on the hash-pinned base archive for non-C runtime objects.
+
+---
+
+## Session 2026-12-29 (continued) — SpiderMonkey JS shell built and run natively on stock 9front
+
+### Session identification
+
+- **Date and time:** 2026-12-29, continuing after commit `f98ea17`; JS shell port work spans commits `fbd2d8c` through the final fix in this session.
+- **Agent / model:** OpenCode / DeepSeek V4.1 Flash.
+- **Working directory:** `/home/jxstkxrsty/gecko9`; branch `master`.
+- **Firefox source checkout:** `/home/jxstkxrsty/firefox-878c1c96`, baseline `878c1c96d85577adc5109424749cafb2035bdb83` (Firefox `164.0a1`), downstream HEAD `984f47e5d29a02e165a70caee36f5b86134de077`.
+- **Host / target:** Linux Mint x86_64 host; target `x86_64-unknown-plan9` (cc9 C/C++ runtime, stock 9front a.out executable).
+
+### Build progression
+
+The JS shell porting work was recorded in commits and `js/logs/build-*.log`, but had not yet been entered in this ledger. Verified state:
+
+- `js/cc9-clang`, `js/cc9-clang++`, `js/cc9-common.sh`, `js/host-clang`, `js/host-clang++`, and `js/rustc-plan9` provide target compiler and Rust wrappers; `js/libcxx-site/__config_site` provides the libc++ site config.
+- Configure succeeded with target `x86_64-unknown-plan9` (`js/logs/configure-7.log`); `XP_PLAN9` and `XP_UNIX` are both defined in `js/obj-plan9/js/src/js-confdefs.h`. Configure was not rerun for this fix.
+- Downstream Firefox patches created and applied (tracked in `patches/`):
+  - `0001-add-plan9-target.patch` — add `Plan9` OS/kernel target to configure and preprocessor checks.
+  - `0002-rust-plan9-target.patch` — accept the custom JSON Rust target for `Plan9`.
+  - `0003-getrandom-libc-plan9.patch` — Plan 9 backends for vendored `getrandom` and `libc`.
+  - `0004-plan9-native-stack.patch` — use cc9 `pthread_get_stackaddr_np` for native stack base.
+  - `0005-plan9-in-tree-zlib.patch` — use in-tree zlib instead of missing system zlib headers.
+  - `0006-plan9-timestamp-no-syscall-header.patch` — guard Linux-only `<sys/syscall.h>` in `TimeStamp_posix.cpp`.
+  - `0007-plan9-skip-mozalloc-abort-override.patch` — skip Linux `abort` override to avoid duplicate symbol.
+  - `0008-plan9-skip-pure-virtual-override.patch` — skip `__cxa_pure_virtual` override to avoid duplicate symbol.
+  - `0009-plan9-gc-memory-aligned-pages.patch` — new this session; Plan 9 GC memory mapping fix (below).
+- `js/rustc-plan9` defaults the Plan 9 target to `-C panic=abort`, matching the built abort std sysroot (`js/logs/rust-std-abort-build.log`).
+- `rust/cc9/build-runtime.sh` exports the pinned `posix_llvm.o` reaper routine as `cc9_register_child` (symbol rename only, `.text` verified unchanged) so Rust std raw-rfork `Command::spawn` can register children with cc9's waiter; this let the shell link at build 11.
+- Direct shell linking succeeds via `make -C js/obj-plan9/js/src/shell -j4`; full `make -C js/obj-plan9 -j4` is not clean yet (deferred test/shared-library errors below).
+
+### Root cause of the native runtime crash
+
+`CONFIRMED` from debug runtime traces and disassembly:
+
+- cc9's `mmap`/`munmap` (`posix_llvm.o`) are malloc-backed shims: anonymous `mmap` returns `malloc(length + 1)` (not page- or chunk-aligned), and `munmap` calls `free(addr)`.
+- SpiderMonkey's `js::gc::MapAlignedPages` expects page-granular mappings. Because the shim returned an unaligned malloc pointer for a 1 MiB-aligned GC chunk, `MapAlignedPagesSlow` trimmed the prefix and suffix with `UnmapInternal`/`munmap`; the suffix call passed a page-aligned **interior** pointer (e.g. `0x13b00000`). cc9 `munmap` called `free()` on that interior pointer, whose preceding word was zero, inserting bogus zero-size blocks into the K&R free list and corrupting it. The crash in `free_u` was downstream of that corruption.
+
+Additional allocator hardening (`OBSERVED` by source inspection; not the crash observed in the trace):
+
+- `n9libc.c`'s `free_u` assumed `kr_freep` had been initialized by `malloc_u`. `aligned_alloc` allocates through `malloc`, which can be served by the bump/class arenas without ever calling `malloc_u`; freeing such an aligned block via the sentinel path before any K&R allocation would enter `free_u` with `kr_freep == 0`. `free_u` now seeds `kr_base`/`kr_freep` when null, matching `malloc_u`'s initialization. Temporary debug logging used for the trace was removed; the retained change is only the initialization seed.
+
+### New implementation
+
+- `patches/0009-plan9-gc-memory-aligned-pages.patch` (applied and committed in Firefox checkout as `984f47e5d2`):
+  - `js/src/gc/Memory.cpp`: add an `XP_PLAN9` branch to `MapAlignedPages` using `posix_memalign(&region, alignment, length)`, zeroing the region with `memset`, and calling `RecordMemoryAlloc(length)`; `UnmapInternal` releases regions with `free(region)`; `ProtectMemory` is a no-op on Plan 9 because cc9/Plan 9 userspace has no page-protection call.
+  - `js/src/gc/BufferAllocator.cpp`: disable `shrinkLarge` on `XP_PLAN9` (same limitation as Windows: cannot unmap the tail of a malloc-backed aligned mapping).
+- `rust/cc9/runtime/n9libc.c`: seed `kr_base.s.ptr`/`kr_freep` in `free_u` when null; `rust/cc9/SOURCE.sha256` updated to the clean source hash.
+- `js/logs/build-12.log` (seed-only build) and `js/logs/build-13.log` (final build) added; `js/logs/vm-js-shell.log` records the native run.
+
+### Build results
+
+Commands run from `/home/jxstkxrsty/gecko9` (build 13):
+
+```sh
+CC9_BASE=/home/jxstkxrsty/rust-plan9-cross/cc9 ./rust/cc9/build-runtime.sh
+make -C js/obj-plan9/js/src/gc -j4
+make -C js/obj-plan9/js/src/build libjs_static.a -j4
+make -C js/obj-plan9/js/src/shell -j4
+```
+
+Result: **BUILT**, all commands exit 0.
+
+- `rust/cc9/build-runtime.sh` compiled the tracked runtime with host clang 18.1.3 (`SOURCE.sha256` and `BASE.sha256` verified); output `libcc9cxx.a` SHA-256 `8cadec1e3f3d54d7a5ee3ff5a1e4f702071f18a5ddc85f51a494d8e51d715e5b`, `libcc9m.a` hash unchanged `cd8ece37220ee5da85ad57e8f007a10c28008da34980527215aa1a4e67517431`.
+- Shell artifact: `js/obj-plan9/dist/bin/js`, 44,158,038 bytes, SHA-256 `9c15d53ea929ba2d7ee0abf30d5ff14107df6fb2c86f5887496cb05b637f1268`, `text=37665088 data=518848 bss=273319312 entry=0xac4c20`.
+- Only new compile warning is unused `MapAlignedPagesRandom` in `Memory.cpp` on Plan 9; no errors.
+
+### Native 9front verification
+
+**NATIVE_TESTED.** The shell was downloaded into a stock 9front QEMU VM (`mem=1024`, `smp=2`; `/home/jxstkxrsty/rust9-eval/vm.py`, ISO `/home/jxstkxrsty/rust9-eval/9front-rust9-vm.iso`) over HTTP and executed as `/tmp/js`. Guest output from stock 9front:
+
+```text
+>>> /tmp/js -e 'print(1+1)'
+2
+>>> /tmp/js -e 'print("hello")'
+hello
+>>> echo 'print(1+1)' | /tmp/js
+2
+>>> echo 1+1 | /tmp/js -i
+js> 1+1
+2
+js>
+```
+
+Non-interactive `echo 1+1 | /tmp/js` executes the stdin input as a script and does not print a script completion value, which is normal SpiderMonkey shell behavior; the requested `1+1` result `2` is produced by `-e 'print(1+1)'`, by a script using `print(1+1)`, or by interactive stdin (`-i`).
+
+Stress/feature check `/tmp/test.js` executed in the same VM:
+
+```text
+2
+HELLO
+true
+{"a":1,"b":[2,3]}
+50000
+gc ok
+```
+
+This exercises arithmetic, string methods, RegExp, JSON, 50,000 mixed object/property allocations, explicit `gc()`, and normal script execution. Log: `js/logs/vm-js-shell.log`; full session logs kept under `/tmp/opencode/js-vm-14.log` and `/tmp/opencode/js-vm-15.log`.
+
+### Remaining limitations
+
+- Only the JS shell target was built and tested. Full-tree builds still hit deferred non-shell errors from build 7: undeclared `open_memstream` in `js/src/jsapi-tests/testPrintError.cpp` and undeclared `caddr_t` in `mfbt/tests/TestPoisonArea.cpp`; shared-library link previously had undefined `main` (build 9). These were not addressed.
+- JIT is disabled (`JS_CODEGEN_NONE=1` / `--disable-jit`); JIT, Wasm executable memory, and related code paths are not validated.
+- Plan 9 has no `mprotect` equivalent in this cc9 runtime, so GC `ProtectPages`/`UnprotectPages` are no-ops and guard-page enforcement is not available.
+- `BufferAllocator::shrinkLarge` is disabled on Plan 9; large buffers do not shrink in place.
+- `AllocateMappedContent`/`DeallocateMappedContent` still rely on the cc9 file-backed `mmap` shim and were not exercised by this shell test; file-backed mapping semantics on Plan 9 remain unverified.
+- cc9 `aligned_alloc`/big-block malloc rounding means aligned 1 MiB GC chunks may consume more virtual/heap memory than their requested size; no memory measurement was taken in this session.
+- Full browser/Gecko embedding, XPCOM startup, NSPR, networking, TLS, widget/graphics, and process multi-process paths remain outside this step.
+
+### Git state (end of session)
+
+- Gecko9 changes committed on `master` (not pushed): `patches/0009-plan9-gc-memory-aligned-pages.patch`, `rust/cc9/runtime/n9libc.c`, `rust/cc9/SOURCE.sha256`, `js/logs/build-1.log`, `js/logs/build-7.log`, `js/logs/build-12.log`, `js/logs/build-13.log`, `js/logs/vm-js-shell.log`, and this ledger entry.
+- Firefox checkout commit `984f47e5d2` (`Use aligned malloc mappings for GC on Plan9`), not pushed.
+- Pre-existing untracked logs `js/logs/build-1.log` and `js/logs/build-7.log` were preserved untouched (not deleted or modified) and added to this commit so the referenced build evidence is tracked.
