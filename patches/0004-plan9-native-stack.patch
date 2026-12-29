@@ -1,0 +1,13 @@
+diff --git a/js/src/util/NativeStack.cpp b/js/src/util/NativeStack.cpp
+index ab0f9a1b94..e9fc6cb874 100644
+--- a/js/src/util/NativeStack.cpp
++++ b/js/src/util/NativeStack.cpp
+@@ -129,7 +129,7 @@ void* js::GetNativeStackBaseImpl() {
+ 
+ void* js::GetNativeStackBaseImpl() {
+   pthread_t thread = pthread_self();
+-#  if defined(XP_DARWIN) || defined(DARWIN)
++#  if defined(XP_DARWIN) || defined(DARWIN) || defined(XP_PLAN9)
+   return pthread_get_stackaddr_np(thread);
+ 
+ #  else
