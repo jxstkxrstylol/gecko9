@@ -1,0 +1,517 @@
+
+>>> ip/ipconfig
+ip/ipconfig
+term% 
+
+>>> hget http://10.0.2.2:18080/app > /tmp/js
+hget http://10.0.2.2:18080/app > /tmp/js
+term% 
+
+>>> chmod +x /tmp/js
+chmod +x /tmp/js
+term% 
+
+>>> hget http://10.0.2.2:18080/runstat > /tmp/runstat
+hget http://10.0.2.2:18080/runstat > /tmp/runstat
+term% 
+
+>>> chmod +x /tmp/runstat
+chmod +x /tmp/runstat
+term% 
+
+>>> /tmp/runstat /tmp/js -e 'print(1+1)'
+/tmp/runstat /tmp/js -e 'print(1+1)'
+2
+RUNSTAT wait=313 status=0x0 exited=1 code=0 signaled=0
+term% 
+
+>>> /tmp/runstat /tmp/js -e 'quit(59)'
+/tmp/runstat /tmp/js -e 'quit(59)'
+RUNSTAT wait=319 status=0x3b00 exited=1 code=59 signaled=0
+term% 
+
+>>> /tmp/runstat /tmp/js -e 'quit(0)'
+/tmp/runstat /tmp/js -e 'quit(0)'
+RUNSTAT wait=326 status=0x0 exited=1 code=0 signaled=0
+term% 
+
+>>> /tmp/runstat /tmp/js -e 'throw new Error("boom")'
+/tmp/runstat /tmp/js -e 'throw new Error("boom")'
+-e:1:7 Error: boom
+Stack:
+  @-e:1:7
+RUNSTAT wait=331 status=0x300 exited=1 code=3 signaled=0
+term% 
+
+>>> /tmp/runstat /tmp/js --no-ion --no-baseline --no-blinterp --wasm-compiler=none --no-native-regexp -e 'print(2+2)'
+/tmp/runstat /tmp/js --no-ion --no-baseline --no-blinterp --wasm-compiler=none --no-native-regexp -e 'print(2+2)'
+/fd/0:10: token '=': syntax error
+term% 
+
+>>> /tmp/runstat /tmp/js --help
+/tmp/runstat /tmp/js --help
+Usage: /tmp/js [options] [[script] scriptArgs*]
+
+  The SpiderMonkey shell provides a command line interface to the 
+  JavaScript engine. Code and file options provided via the command 
+  line are run left to right. If provided, the optional script argument 
+  is run after all options have been processed. Just-In-Time 
+  compilation modes may be enabled via command line options.
+
+Version: JavaScript-C164.0a1
+
+Arguments:
+  script      A script to execute (after all options)
+  scriptArgs  String arguments to bind as |scriptArgs| in the shell's global
+
+Options:
+  -f --file=PATH                                     File path to run, parsing 
+                                                     file contents as UTF-8
+  -u --utf16-file=PATH                               File path to run, 
+                                                     inflating the file's UTF-8 
+                                                     contents to UTF-16 and 
+                                                     then parsing that
+  -m --module=PATH                                   Module path to run
+  -p --prelude=PATH                                  Prelude path to run
+  -e --execute=CODE                                  Inline code to run
+  --selfhosted-xdr-path=[filename]                   Read/Write selfhosted 
+                                                     script data from/to the 
+                                                     given XDR file
+  --selfhosted-xdr-mode=(encode,decode,off)          Whether to encode/decode 
+                                                     data of the file 
+                                                     providedwith 
+                                                     --selfhosted-xdr-path.
+  -i --shell                                         Enter prompt after running 
+                                                     code
+  -c --compileonly                                   Only compile, don't run 
+                                                     (syntax checking mode)
+  -w --warnings                                      Emit warnings
+  -W --nowarnings                                    Don't emit warnings
+  -D --dump-bytecode                                 Dump bytecode with exec 
+                                                     count for all scripts
+  -b --print-timing                                  Print sub-ms runtime for 
+                                                     each file that's run
+  --code-coverage                                    Enable code coverage 
+                                                     instrumentation.
+  --disable-parser-deferred-alloc                    Disable deferred 
+                                                     allocation of GC objects 
+                                                     until after parser
+  --cpu-count=COUNT                                  Set the number of CPUs 
+                                                     (hardware threads) to 
+                                                     COUNT, the default is the 
+                                                     actual number of CPUs. The 
+                                                     total number of background 
+                                                     helper threads is the CPU 
+                                                     count plus some constant.
+  --thread-count=COUNT                               Alias for --cpu-count.
+  --ion                                              Enable IonMonkey (default)
+  --no-ion                                           Disable IonMonkey
+  --no-ion-for-main-context                          Disable IonMonkey for the 
+                                                     main context only
+  --inlining-entry-threshold=COUNT                   The minimum stub entry 
+                                                     count before 
+                                                     trial-inlining a call
+  --small-function-length=COUNT                      The maximum bytecode 
+                                                     length of a 'small 
+                                                     function' for the purpose 
+                                                     of inlining.
+  --only-inline-selfhosted                           Only inline selfhosted 
+                                                     functions
+  --wasm-compiler=[option]                           Choose to enable a subset 
+                                                     of the wasm compilers, 
+                                                     valid options are 'none', 
+                                                     'baseline', 'ion', 
+                                                     'optimizing', 
+                                                     'baseline+ion', 
+                                                     'baseline+optimizing'.
+  --wasm-verbose                                     Enable WebAssembly verbose 
+                                                     logging
+  --disable-wasm-huge-memory                         Disable WebAssembly huge 
+                                                     memory
+  --test-wasm-await-tier2                            Forcibly activate tiering 
+                                                     and block instantiation on 
+                                                     completion of tier2
+  --disable-main-thread-wasm-denormals               Disable denormals 
+                                                     (FTZ+DAZ) for wasm 
+                                                     execution on the main 
+                                                     thread, to emulate 
+                                                     WebAudio worklets
+  --no-native-regexp                                 Disable native regexp 
+                                                     compilation
+  --regexp-warmup-threshold=COUNT                    Wait for COUNT invocations 
+                                                     before compiling regexps 
+                                                     to native code (default 0)
+  --trace-regexp-parser                              Trace regexp parsing
+  --trace-regexp-assembler                           Trace regexp assembler
+  --trace-regexp-compiler                            Trace regexp compiler
+  --trace-regexp-graph-building                      Trace regexp graph 
+                                                     building
+  --trace-regexp-interpreter                         Trace regexp interpreter
+  --trace-regexp-peephole                            Trace regexp peephole 
+                                                     optimization
+  --less-debug-code                                  Emit less machine code for 
+                                                     checking assertions under 
+                                                     DEBUG.
+  --disable-tosource                                 Disable toSource/uneval
+  --disable-property-error-message-fix               Disable fix for the error 
+                                                     message when accessing 
+                                                     property of null or 
+                                                     undefined
+  --enable-iterator-helpers                          Enable iterator helpers
+  --enable-async-iterator-helpers                    Enable async iterator 
+                                                     helpers
+  --disable-array-grouping                           Disable Object.groupBy and 
+                                                     Map.groupBy
+  --enable-symbols-as-weakmap-keys                   Enable Symbols As WeakMap 
+                                                     keys
+  --no-symbols-as-weakmap-keys                       Disable Symbols As WeakMap 
+                                                     keys
+  --enable-top-level-await                           Enable top-level await
+  --shared-memory=on/off                             SharedArrayBuffer and 
+                                                     Atomics (default: on, off 
+                                                     to disable)
+  --spectre-mitigations=on/off                       Whether Spectre 
+                                                     mitigations are enabled 
+                                                     (default: off, on to 
+                                                     enable)
+  --write-protect-code=on/off                        Whether the W^X policy is 
+                                                     enforced to mark JIT code 
+                                                     pages as either writable 
+                                                     or executable but never 
+                                                     both at the same time 
+                                                     (default: on, off to 
+                                                     disable)
+  --cache-ir-stubs=on/off/call                       Use CacheIR stubs 
+                                                     (default: on, off to 
+                                                     disable, call to enable 
+                                                     work-in-progress call ICs)
+  --ion-shared-stubs=on/off                          Use shared stubs (default: 
+                                                     on, off to disable)
+  --stub-folding=on/off                              Enable stub folding 
+                                                     (default: on, off to 
+                                                     disable)
+  --stub-folding-loads-and-stores=on/off             Enable stub folding for 
+                                                     load and stores (default: 
+                                                     on, off to disable)
+  --ion-scalar-replacement=on/off                    Scalar Replacement 
+                                                     (default: on, off to 
+                                                     disable)
+  --ion-gvn=[mode]                                   Specify Ion global value 
+                                                     numbering:
+                                                       off: disable GVN
+                                                       on: enable GVN (default)
+                                                     
+  --ion-licm=on/off                                  Loop invariant code motion 
+                                                     (default: on, off to 
+                                                     disable)
+  --ion-edgecase-analysis=on/off                     Find edge cases where Ion 
+                                                     can avoid bailouts 
+                                                     (default: on, off to 
+                                                     disable)
+  --ion-pruning=on/off                               Branch pruning (default: 
+                                                     on, off to disable)
+  --ion-range-analysis=on/off                        Range analysis (default: 
+                                                     on, off to disable)
+  --ion-optimize-shapeguards=on/off                  Eliminate redundant shape 
+                                                     guards (default: on, off 
+                                                     to disable)
+  --ion-optimize-gcbarriers=on/off                   Eliminate redundant GC 
+                                                     barriers (default: on, off 
+                                                     to disable)
+  --ion-iterator-indices=on/off                      Optimize property access 
+                                                     in for-in loops (default: 
+                                                     on, off to disable)
+  --ion-load-keys=on/off                             Atomize property loads 
+                                                     used as keys (default: on, 
+                                                     off to disable)
+  --ion-check-range-analysis                         Range analysis checking
+  --ion-extra-checks                                 Perform extra dynamic 
+                                                     validation checks
+  --ion-inlining=on/off                              Inline methods where 
+                                                     possible (default: on, off 
+                                                     to disable)
+  --ion-osr=on/off                                   On-Stack Replacement 
+                                                     (default: on, off to 
+                                                     disable)
+  --disable-bailout-loop-check                       Turn off bailout loop 
+                                                     check
+  --canonicalize-nan-at-uses=on/off                  Canonicalize NaN values at 
+                                                     uses (default: on, off to 
+                                                     disable)
+  --enable-stub-frame-pointers                       Use frame pointers in 
+                                                     baseline IC stubs and 
+                                                     other trampolines. No-op 
+                                                     on x86.
+  --scalar-replace-arguments                         Use scalar replacement to 
+                                                     optimize ArgumentsObject
+  --ion-limit-script-size=on/off                     Don't compile very large 
+                                                     scripts (default: on, off 
+                                                     to disable)
+  --ion-warmup-threshold=COUNT                       Wait for COUNT calls or 
+                                                     iterations before 
+                                                     compiling at the normal 
+                                                     optimization level 
+                                                     (default: 1500)
+  --ion-regalloc=[mode]                              Specify Ion register 
+                                                     allocation:
+                                                       backtracking: Priority 
+                                                       based backtracking 
+                                                       register allocation 
+                                                       (default)
+                                                       simple: Simple register 
+                                                       allocator optimized for 
+                                                       compile time
+  --ion-eager                                        Always ion-compile methods 
+                                                     (implies --baseline-eager)
+  --fast-warmup                                      Reduce warmup thresholds 
+                                                     for each tier.
+  --baseline-offthread-compile=on/off                Compile baseline scripts 
+                                                     offthread (default: off)
+  --baseline-batching=on/off                         Batch baseline scripts 
+                                                     before dispatching 
+                                                     (default: off)
+  --ion-offthread-compile=on/off                     Compile Ion scripts 
+                                                     offthread (default: on)
+  --ion-parallel-compile=on/off                      --ion-parallel compile is 
+                                                     deprecated. Use 
+                                                     --ion-offthread-compile.
+  --object-keys-scalar-replacement=on/off            Replace Object.keys with a 
+                                                     NativeIterators (default: 
+                                                     on)
+  --baseline                                         Enable baseline compiler 
+                                                     (default)
+  --no-baseline                                      Disable baseline compiler
+  --baseline-eager                                   Always baseline-compile 
+                                                     methods
+  --baseline-warmup-threshold=COUNT                  Wait for COUNT calls or 
+                                                     iterations before 
+                                                     baseline-compiling 
+                                                     (default: 10)
+  --baseline-queue-capacity=CAPACITY                 Wait for at most CAPACITY 
+                                                     scripts to be added to 
+                                                     baseline compilequeue 
+                                                     before dispatching 
+                                                     (default: 8)
+  --blinterp                                         Enable Baseline 
+                                                     Interpreter (default)
+  --no-blinterp                                      Disable Baseline 
+                                                     Interpreter
+  --disable-jithints                                 Disable caching eager 
+                                                     baseline compilation 
+                                                     hints.
+  --emit-interpreter-entry                           Emit Interpreter entry 
+                                                     trampolines (default under 
+                                                     --enable-perf)
+  --no-emit-interpreter-entry                        Do not emit Interpreter 
+                                                     entry trampolines 
+                                                     (default).
+  --blinterp-eager                                   Always Baseline-interpret 
+                                                     scripts
+  --blinterp-warmup-threshold=COUNT                  Wait for COUNT calls or 
+                                                     iterations before 
+                                                     Baseline-interpreting 
+                                                     (default: 10)
+  --trial-inlining-warmup-threshold=COUNT            Wait for COUNT calls or 
+                                                     iterations before 
+                                                     trial-inlining (default: 
+                                                     500)
+  --monomorphic-inlining=default/always/never        Whether monomorphic 
+                                                     inlining is used instead 
+                                                     of trial inlining always, 
+                                                     never, or based on 
+                                                     heuristics (default)
+  --no-sse3                                          Pretend CPU does not 
+                                                     support SSE3 instructions 
+                                                     and above to test JIT 
+                                                     codegen (no-op on 
+                                                     platforms other than x86 
+                                                     and x64).
+  --no-ssse3                                         Pretend CPU does not 
+                                                     support SSSE3 [sic] 
+                                                     instructions and above to 
+                                                     test JIT codegen (no-op on 
+                                                     platforms other than x86 
+                                                     and x64).
+  --no-sse41                                         Pretend CPU does not 
+                                                     support SSE4.1 
+                                                     instructions to test JIT 
+                                                     codegen (no-op on 
+                                                     platforms other than x86 
+                                                     and x64).
+  --no-sse4                                          Alias for --no-sse41
+  --no-sse42                                         Pretend CPU does not 
+                                                     support SSE4.2 
+                                                     instructions to test JIT 
+                                                     codegen (no-op on 
+                                                     platforms other than x86 
+                                                     and x64).
+  --enable-avx                                       AVX is disabled by 
+                                                     default. Enable AVX. 
+                                                     (no-op on platforms other 
+                                                     than x86 and x64).
+  --no-avx                                           No-op. AVX is currently 
+                                                     disabled by default.
+  --no-fjcvtzs                                       Pretend CPU does not 
+                                                     support FJCVTZS 
+                                                     instruction.
+  --no-cssc                                          Pretend CPU does not 
+                                                     support CSSC extension.
+  --more-compartments                                Make newGlobal default to 
+                                                     creating a new 
+                                                     compartment.
+  --benchmark-mode                                   Configure the shell for 
+                                                     realistic benchmarking. 
+                                                     Prints warnings for 
+                                                     detected issues.
+  --strict-benchmark-mode                            Like --benchmark-mode but 
+                                                     refuses to run if the 
+                                                     build config is wrong or 
+                                                     conflicting settings 
+                                                     exist.
+  --fuzzing-safe                                     Don't expose functions 
+                                                     that aren't safe for 
+                                                     fuzzers to call
+  --disable-oom-functions                            Disable functions that 
+                                                     cause artificial OOMs
+  --no-threads                                       Disable helper threads
+  --no-jit-backend                                   Disable the JIT backend 
+                                                     completely for this 
+                                                     process
+  --no-ggc                                           Disable Generational GC
+  --no-cgc                                           Disable Compacting GC
+  --no-incremental-gc                                Disable Incremental GC
+  --no-parallel-marking                              Disable GC parallel 
+                                                     marking
+  --enable-parallel-marking                          Enable GC parallel marking
+  --nursery-strings=on/off                           Allocate strings in the 
+                                                     nursery
+  --nursery-bigints=on/off                           Allocate BigInts in the 
+                                                     nursery
+  --available-memory=SIZE                            Select GC settings based 
+                                                     on available memory (MB)
+  --disable-decommit                                 Disable decommitting 
+                                                     unsued GC memory
+  --arm-hwcap=[features]                             Specify ARM code 
+                                                     generation features, or 
+                                                     'help' to list all 
+                                                     features.
+  --arm-asm-nop-fill=SIZE                            Insert the given number of 
+                                                     NOP instructions at all 
+                                                     possible pool locations.
+  --asm-pool-max-offset=OFFSET                       The maximum pc relative 
+                                                     OFFSET permitted in pool 
+                                                     reference instructions.
+  --arm-sim-icache-checks                            Enable icache flush checks 
+                                                     in the ARM simulator.
+  --arm-sim-stop-at=NUMBER                           Stop the ARM simulator 
+                                                     after the given NUMBER of 
+                                                     instructions.
+  --mips-sim-icache-checks                           Enable icache flush checks 
+                                                     in the MIPS simulator.
+  --mips-sim-stop-at=NUMBER                          Stop the MIPS simulator 
+                                                     after the given NUMBER of 
+                                                     instructions.
+  --riscv-ext=[features]                             Specify RISCV code 
+                                                     generation features. 
+                                                     Starts with ISA ("rv64g") 
+                                                     or profile ("rva20u64", 
+                                                     "rva22u64", "rva23u64"), 
+                                                     followed by extensions 
+                                                     separated with '_'.
+  --nursery-size=SIZE-MB                             Set the maximum nursery 
+                                                     size for the main runtime 
+                                                     in MB
+  --worker-nursery-size=SIZE-MB                      Set the maximum nursery 
+                                                     size for the worker 
+                                                     threads in MB
+  -z --gc-zeal=LEVEL(;LEVEL)*[,N]                    option ignored in 
+                                                     non-gc-zeal builds
+  --gc-param=NAME=VALUE                              Set a named GC parameter
+  --module-load-path=DIR                             Set directory to load 
+                                                     modules from
+  --no-source-pragmas                                Disable source(Mapping)URL 
+                                                     pragma parsing
+  --no-async-stacks                                  Disable async stacks
+  --async-stacks-capture-debuggee-only               Limit async stack capture 
+                                                     to only debuggees
+  --dll=LIBRARY                                      Dynamically load LIBRARY
+  --suppress-minidump                                Suppress crash minidumps
+  --delazification-mode=[option]                     Select one of the 
+                                                     delazification mode for 
+                                                     scripts given on the 
+                                                     command line, valid 
+                                                     options are: 'on-demand', 
+                                                     'concurrent-df', 'eager', 
+                                                     'concurrent-df+on-demand'. 
+                                                     Choosing 
+                                                     'concurrent-df+on-demand' 
+                                                     will run both 
+                                                     concurrent-df and 
+                                                     on-demand delazification 
+                                                     mode, and compare 
+                                                     compilation outcome. 
+  --wasm-compile-and-serialize                       Compile the wasm bytecode 
+                                                     from stdin and serialize 
+                                                     the results to stdout
+  -P --setpref=name[=val]                            Set the value of a JS 
+                                                     pref. The value may be 
+                                                     omitted for boolean prefs, 
+                                                     in which case they default 
+                                                     to true. Use --list-prefs 
+                                                     to print all pref names.
+  --list-prefs                                       Print list of prefs that 
+                                                     can be set with --setpref.
+  --use-fdlibm-for-sin-cos-tan                       Use fdlibm for Math.sin, 
+                                                     Math.cos, and Math.tan
+  --wasm-gc                                          Enable WebAssembly gc 
+                                                     proposal.
+  --wasm-relaxed-simd                                Enable WebAssembly 
+                                                     relaxed-simd proposal.
+  --wasm-multi-memory                                Enable WebAssembly 
+                                                     multi-memory proposal.
+  --wasm-memory-control                              Enable WebAssembly 
+                                                     memory-control proposal.
+  --wasm-memory64                                    Enable WebAssembly 
+                                                     memory64 proposal.
+  --wasm-tail-calls                                  Enable WebAssembly 
+                                                     tail-calls proposal.
+  --wasm-js-string-builtins                          Enable WebAssembly 
+                                                     js-string-builtins 
+                                                     proposal.
+  --enable-iterator-sequencing                       Enable Iterator Sequencing
+  --enable-error-stack-trace-limit                   Enable 
+                                                     Error.stackTraceLimit
+  --enable-iterator-range                            Enable Iterator.range
+  --enable-joint-iteration                           Enable Joint Iteration
+  --enable-atomics-pause                             Enable Atomics pause
+  --enable-import-bytes                              Enable import bytes
+  --enable-export-star-default                       Include default in export 
+                                                     * declarations
+  --enable-import-text                               Enable import text
+  --enable-promise-allkeyed                          Enable Promise.allKeyed
+  --enable-arraybuffer-immutable                     Enable immutable 
+                                                     ArrayBuffers
+  --enable-iterator-chunking                         Enable Iterator Chunking
+  --enable-iterator-join                             Enable Iterator.join
+  --enable-json-parse-options                        Enable the JSON.parse 
+                                                     options argument
+  --enable-iterator-includes                         Enable 
+                                                     Iterator.prototype.includes
+  --enable-intl-locale-info                          Enable Intl Locale Info
+  --enable-source-phase-imports                      Enable source phase 
+                                                     imports
+  --enable-source-phase-imports-test262-module-source Support <module source> 
+                                                     specifier for test262 
+                                                     tests
+  --enable-legacy-regexp                             Enable Legacy RegExp 
+                                                     features
+  --enable-regexp-buffer-boundaries                  Enable RegExp Buffer 
+                                                     Boundaries
+  --enable-wasm-esm-integration                      Enable wasm/esm 
+                                                     integration
+  --enable-defer-import-eval                         Enable Deferred Import 
+                                                     Evaluation
+  --enable-regexp-global-mode-cache                  Enable regexp global mode 
+                                                     cache
+RUNSTAT wait=337 status=0x0 exited=1 code=0 signaled=0
+term% 

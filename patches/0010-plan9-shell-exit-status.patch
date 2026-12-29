@@ -1,0 +1,19 @@
+diff --git a/js/src/shell/js.cpp b/js/src/shell/js.cpp
+index 6f7c4a2ac0..14f2a5d9a9 100644
+--- a/js/src/shell/js.cpp
++++ b/js/src/shell/js.cpp
+@@ -12917,7 +12917,14 @@ int main(int argc, char** argv) {
+   }
+ #endif
+ 
++#ifdef XP_PLAN9
++  // cc9's crt0 maps any nonzero return from main to a generic failure string
++  // instead of preserving the numeric status. Use exit() so the test harness
++  // can observe the shell's exit code (uncaught exception, quit(n), skip).
++  exit(result);
++#else
+   return result;
++#endif
+ }
+ 
+ bool InitModuleLoader(JSContext* cx) {
