@@ -1,0 +1,30 @@
+#!/bin/bash
+# rustc wrapper: rewrite the Plan 9 target to its JSON spec, add unstable
+# options and the locally built std sysroot, pass everything else through.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/cc9-common.sh"
+TC="${RUSTUP_HOME:-$HOME/rust-9front-probe/rustup}/toolchains/nightly-2026-07-01-x86_64-unknown-linux-gnu"
+REAL="${RUSTC_REAL:-$TC/bin/rustc}"
+TARGET_JSON="$HERE/../rust/targets/x86_64-unknown-plan9.json"
+SYSROOT="${PLAN9_SYSROOT:-$HERE/sysroot}"
+export RUST_TARGET_PATH="$HERE/../rust/targets${RUST_TARGET_PATH:+:$RUST_TARGET_PATH}"
+args=()
+has_plan9=0
+prev=""
+for a in "$@"; do
+  if [ "$a" = "--target=x86_64-unknown-plan9" ]; then
+    args+=("--target=$TARGET_JSON"); has_plan9=1
+  elif [ "$prev" = "--target" ] && [ "$a" = "x86_64-unknown-plan9" ]; then
+    args+=("$TARGET_JSON"); has_plan9=1
+  else
+    args+=("$a")
+  fi
+  prev="$a"
+done
+if [ "$has_plan9" = 1 ]; then
+  for a in "${args[@]}"; do
+    case "$a" in --sysroot*|-Zunstable-options) exec "$REAL" "${args[@]}";; esac
+  done
+  exec "$REAL" -Zunstable-options "--sysroot=$SYSROOT" "${args[@]}"
+fi
+exec "$REAL" "${args[@]}"

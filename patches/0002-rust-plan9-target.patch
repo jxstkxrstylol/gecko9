@@ -1,0 +1,15 @@
+diff --git a/build/moz.configure/rust.configure b/build/moz.configure/rust.configure
+index 298ecc20..646d378 100644
+--- a/build/moz.configure/rust.configure
++++ b/build/moz.configure/rust.configure
+@@ -328,6 +328,10 @@ def rust_supported_targets(rustc):
+ 
+ 
+ def detect_rustc_target(host_or_target, arm_target, rust_supported_targets):
++    # Plan 9 uses a custom JSON target spec, not a rustc built-in target.
++    if host_or_target.os == "Plan9":
++        return host_or_target.alias
++
+     # Rust's --target options are similar to, but not exactly the same
+     # as, the autoconf-derived targets we use.  An example would be that
+     # Rust uses distinct target triples for targetting the GNU C++ ABI
