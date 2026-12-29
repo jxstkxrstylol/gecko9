@@ -11,3 +11,4 @@ __pycache__/
 
 /js/obj-plan9/
 /js/sysroot/
+qemu.pid
