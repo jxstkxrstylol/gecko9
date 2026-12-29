@@ -22,9 +22,15 @@ for a in "$@"; do
   prev="$a"
 done
 if [ "$has_plan9" = 1 ]; then
+  has_panic=0
   for a in "${args[@]}"; do
-    case "$a" in --sysroot*|-Zunstable-options) exec "$REAL" "${args[@]}";; esac
+    case "$a" in panic=*) has_panic=1;; esac
   done
-  exec "$REAL" -Zunstable-options "--sysroot=$SYSROOT" "${args[@]}"
+  extra=()
+  if [ "$has_panic" = 0 ]; then extra+=(-C panic=abort); fi
+  for a in "${args[@]}"; do
+    case "$a" in --sysroot*|-Zunstable-options) exec "$REAL" "${extra[@]}" "${args[@]}";; esac
+  done
+  exec "$REAL" -Zunstable-options "--sysroot=$SYSROOT" "${extra[@]}" "${args[@]}"
 fi
 exec "$REAL" "${args[@]}"
