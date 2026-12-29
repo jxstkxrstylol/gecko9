@@ -37,6 +37,8 @@ Native Firefox / Gecko port targeting unmodified stock **9front (`amd64`)** via 
   page allocator, with native `argc`/`argv` entry, threads, emulated TLS,
   crash handling, and file syscalls. See `m2/TEST_RESULTS.md`,
   `m2b/TEST_RESULTS.md`, and `m2c/TEST_RESULTS.md` for native evidence.
+- `m2d` and `rust/` implement the `x86_64-unknown-plan9` Rust `std` PAL overlay (`panic=abort` sysroot) and native `/net` TCP listener readiness / `mio` accept support.
+- `js/` builds and verifies the standalone Mozilla SpiderMonkey JS shell (`/tmp/js`), 50k-object `gc()` stress test, and `jit-test` / `jstests` suites natively on live 9front.
 
 ## 2027 Roadmap
 
