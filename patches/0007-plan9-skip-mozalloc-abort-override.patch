@@ -1,0 +1,17 @@
+diff --git a/memory/mozalloc/mozalloc_abort.cpp b/memory/mozalloc/mozalloc_abort.cpp
+index 23c581f416..57b60a6284 100644
+--- a/memory/mozalloc/mozalloc_abort.cpp
++++ b/memory/mozalloc/mozalloc_abort.cpp
+@@ -54,9 +54,9 @@ void fillAbortMessage(char (&msg)[N], uintptr_t retAddress) {
+ }
+ #endif
+ 
+-#if defined(XP_UNIX) && !defined(MOZ_ASAN) && !defined(MOZ_TSAN) &&    \
+-    !defined(MOZ_UBSAN) && !defined(LIBFUZZER) && !defined(AFLFUZZ) && \
+-    !defined(FUZZING_JS_FUZZILLI)
++#if defined(XP_UNIX) && !defined(XP_PLAN9) && !defined(MOZ_ASAN) &&   \
++    !defined(MOZ_TSAN) && !defined(MOZ_UBSAN) && !defined(LIBFUZZER) && \
++    !defined(AFLFUZZ) && !defined(FUZZING_JS_FUZZILLI)
+ // Define abort() here, so that it is used instead of the system abort(). This
+ // lets us control the behavior when aborting, in order to get better results
+ // on *NIX platforms. See mozalloc_abort for details.
