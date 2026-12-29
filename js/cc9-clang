@@ -1,0 +1,85 @@
+#!/bin/bash
+# C compiler wrapper for x86_64-unknown-plan9 using clang 22 headers + cc9 runtime.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/cc9-common.sh"
+HAVE_CXX=0
+for a in "$@"; do [ "$a" = "-x" ] || true; done
+CLANG="$CLANG_BIN/clang"
+case "$(basename "$0")" in *++*|*cxx*|*CXX*) HAVE_CXX=1; CLANG="$CLANG_BIN/clang++";; esac
+# Linker version probes (`clang -Wl,--version`) must report LLD, not try to link.
+for a in "$@"; do
+  if [ "$a" = "-Wl,--version" ] || [ "$a" = "--version" ]; then :; fi
+done
+case " $* " in
+  *" -Wl,--version "*) exec "$CLANG_BIN/ld.lld" --version ;;
+esac
+# Detect preprocessor/compile-only/query invocations: pass through with target flags.
+mode=link
+for a in "$@"; do
+  case "$a" in
+    -c|-E|-S|-M|-MM|-MD|-MMD|-fsyntax-only|-###|--version|-version|--help|-dumpmachine|-dumpversion|-print-*) mode=passthrough;;
+  esac
+done
+if [ "${1:-}" = "-v" ] || [ "${1:-}" = "-" ]; then :; fi
+TARGETFLAGS=(-target x86_64-unknown-none-elf -D__plan9__=1 -D__Plan9__=1)
+INCFLAGS=(-nostdinc)
+if [ "$HAVE_CXX" = 1 ]; then
+  INCFLAGS+=(-nostdinc++ -isystem "$HERE/libcxx-site" -isystem "$LIBCXX_INC" -isystem "$CC9INC" -isystem "$CLANG_RES/include")
+else
+  INCFLAGS+=(-isystem "$CC9INC" -isystem "$CLANG_RES/include")
+fi
+if [ "$mode" = passthrough ]; then
+  exec "$CLANG" "${TARGETFLAGS[@]}" "${INCFLAGS[@]}" "$@"
+fi
+# Link mode: expand response files, compile source inputs, call ld.lld + elf2aout.
+raw=("$@")
+args=()
+for a in "${raw[@]}"; do
+  case "$a" in
+    -Wl,@*|@*)
+      f="${a#-Wl,}"; f="${f#@}"
+      if [ -f "$f" ]; then
+        while IFS= read -r line || [ -n "$line" ]; do
+          for tok in $line; do args+=("$tok"); done
+        done < "$f"
+      fi
+      ;;
+    *) args+=("$a");;
+  esac
+done
+out=""
+objs=()
+sources=()
+cflags=()
+i=0
+while [ $i -lt ${#args[@]} ]; do
+  a="${args[$i]}"
+  case "$a" in
+    -o) i=$((i+1)); out="${args[$i]}";;
+    -o*) out="${a#-o}";;
+    -Wl,*) : ;;
+    -L*) : ;;
+    -lstdc++|-lc++|-lm|-lc|-lpthread|-ldl|-lrt|-lgcc|-lgcc_s|-lunwind|-latomic) : ;;
+    -l*) : ;;
+    -shared|-static|-static-libgcc|-pthread|-rdynamic|-s|-pie|-no-pie|-nopie|-fuse-ld=*) : ;;
+    -x) i=$((i+1)); cflags+=("-x" "${args[$i]}");;
+    -*) cflags+=("$a");;
+    *.c|*.cc|*.cpp|*.cxx|*.C|*.S) sources+=("$a");;
+    *.o|*.a|*.so|*.lo) objs+=("$a");;
+    *) if [ -f "$a" ]; then objs+=("$a"); fi;;
+  esac
+  i=$((i+1))
+done
+[ -n "$out" ] || out="a.out"
+tmpobjs=()
+if [ ${#sources[@]} -gt 0 ]; then
+  for src in "${sources[@]}"; do
+    tmp="$(mktemp "${TMPDIR:-/tmp}/cc9linkXXXXXX.o")"
+    "$CLANG" "${TARGETFLAGS[@]}" "${INCFLAGS[@]}" "${cflags[@]}" -c "$src" -o "$tmp"
+    tmpobjs+=("$tmp")
+  done
+fi
+elf="$out.elf"
+"$CLANG_BIN/ld.lld" -o "$elf" "${objs[@]}" ${tmpobjs[@]+"${tmpobjs[@]}"} -T "$LDScript" -static -nostdlib --start-group "$CC9/lib/libcc9cxx.a" "$CC9/lib/libcc9m.a" --end-group
+python3 "$ELF2AOUT" "$elf" "$out" >&2
+rm -f "$elf" ${tmpobjs[@]+"${tmpobjs[@]}"}

@@ -1,0 +1,57 @@
+diff --git a/build/moz.configure/init.configure b/build/moz.configure/init.configure
+index ce2d560..a0b864e 100644
+--- a/build/moz.configure/init.configure
++++ b/build/moz.configure/init.configure
+@@ -527,6 +527,8 @@ def split_triplet(triplet, allow_wasi=False):
+         canonical_os = canonical_kernel = "NetBSD"
+     elif os.startswith("openbsd"):
+         canonical_os = canonical_kernel = "OpenBSD"
++    elif os.startswith("plan9"):
++        canonical_os = canonical_kernel = "Plan9"
+     elif os.startswith("solaris"):
+         canonical_os = canonical_kernel = "SunOS"
+     elif os.startswith("wasi") and allow_wasi:
+@@ -975,6 +977,15 @@ def target_is_solaris(target):
+ set_define("XP_SOLARIS", target_is_solaris)
+ 
+ 
++@depends(target)
++def target_is_plan9(target):
++    if target.kernel == "Plan9":
++        return True
++
++
++set_define("XP_PLAN9", target_is_plan9)
++
++
+ @depends(target)
+ def target_is_sparc(target):
+     if target.cpu == "sparc64":
+diff --git a/python/mozbuild/mozbuild/configure/constants.py b/python/mozbuild/mozbuild/configure/constants.py
+index 3bb9f69..0fabf19 100644
+--- a/python/mozbuild/mozbuild/configure/constants.py
++++ b/python/mozbuild/mozbuild/configure/constants.py
+@@ -38,6 +38,7 @@ class OS(EnumString):
+         "NetBSD",
+         "OpenBSD",
+         "OSX",
++        "Plan9",
+         "SunOS",
+         "WINNT",
+         "WASI",
+@@ -53,6 +54,7 @@ class Kernel(EnumString):
+         "Linux",
+         "NetBSD",
+         "OpenBSD",
++        "Plan9",
+         "SunOS",
+         "WINNT",
+         "WASI",
+@@ -142,6 +144,7 @@ kernel_preprocessor_checks = {
+     "Linux": "__linux__",
+     "NetBSD": "__NetBSD__",
+     "OpenBSD": "__OpenBSD__",
++    "Plan9": "__plan9__",
+     "SunOS": "__sun__",
+     "WINNT": "_WIN32 || __CYGWIN__",
+     "WASI": "__wasi__",

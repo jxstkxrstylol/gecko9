@@ -8,3 +8,6 @@ __pycache__/
 /rust/probe-crate/target/
 
 /rust/cc9/build/
+
+/js/obj-plan9/
+/js/sysroot/

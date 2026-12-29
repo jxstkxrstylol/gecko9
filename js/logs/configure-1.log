@@ -1,0 +1,75 @@
+Using Python 3.12.3 from /usr/bin/python3
+Creating local state directory: /home/jxstkxrsty/.mozbuild/srcdirs/firefox-878c1c96-094ede9564db
+Creating the 'mach' site at /home/jxstkxrsty/.mozbuild/srcdirs/firefox-878c1c96-094ede9564db/_virtualenvs/mach
+Creating the 'build' site at /home/jxstkxrsty/.mozbuild/srcdirs/firefox-878c1c96-094ede9564db/_virtualenvs/build
+Created Python 3 virtualenv
+checking for vcs source checkout... git
+checking for a shell... /usr/bin/sh
+checking for host system type... x86_64-pc-linux-gnu
+checking for target system type... x86_64-unknown-plan9
+checking if configuration file confvars.sh exists... no
+checking whether cross compiling... yes
+checking for Python 3... /home/jxstkxrsty/.mozbuild/srcdirs/firefox-878c1c96-094ede9564db/_virtualenvs/build/bin/python (3.12.3)
+checking for git... /usr/bin/git
+checking for Git version... 2.43.0
+checking for bootstrappable toolchains... 249 found
+Installing bootstrapped toolchain in /home/jxstkxrsty/.mozbuild/clang
+Move the contents of /home/jxstkxrsty/firefox-878c1c96/.claude/skills out of it so mach can link it to /home/jxstkxrsty/firefox-878c1c96/.agents/skills.
+Creating the 'common' site at /home/jxstkxrsty/.mozbuild/srcdirs/firefox-878c1c96-094ede9564db/_virtualenvs/common
+Setting up artifact clang.tar.zst
+Downloading artifact to local cache: /home/jxstkxrsty/.mozbuild/toolchains/6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 0.0 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 5.1 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 10.0 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 15.2 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 20.1 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 25.0 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 30.1 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 35.1 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 40.0 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 45.1 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 50.1 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 55.2 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 60.1 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 65.0 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 70.1 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 75.0 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 80.1 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 85.0 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 90.1 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 95.1 %
+Downloading 6faa488aa57b72ce-public%2Fbuild%2Fclang.tar.zst... 100.0 %
+untarring "/home/jxstkxrsty/.mozbuild/clang.tar.zst"
+checking for ccache... not found
+Installing bootstrapped toolchain in /home/jxstkxrsty/.mozbuild/sysroot-x86_64-linux-gnu
+Move the contents of /home/jxstkxrsty/firefox-878c1c96/.claude/skills out of it so mach can link it to /home/jxstkxrsty/firefox-878c1c96/.agents/skills.
+Setting up artifact sysroot-x86_64-linux-gnu.tar.zst
+Downloading artifact to local cache: /home/jxstkxrsty/.mozbuild/toolchains/f07b6ce6ff94867e-public%2Fbuild%2Fsysroot-x86_64-linux-gnu.tar.zst
+Downloading f07b6ce6ff94867e-public%2Fbuild%2Fsysroot-x86_64-linux-gnu.tar.zst... 0.0 %
+Downloading f07b6ce6ff94867e-public%2Fbuild%2Fsysroot-x86_64-linux-gnu.tar.zst... 31.5 %
+Downloading f07b6ce6ff94867e-public%2Fbuild%2Fsysroot-x86_64-linux-gnu.tar.zst... 62.9 %
+Downloading f07b6ce6ff94867e-public%2Fbuild%2Fsysroot-x86_64-linux-gnu.tar.zst... 94.4 %
+Downloading f07b6ce6ff94867e-public%2Fbuild%2Fsysroot-x86_64-linux-gnu.tar.zst... 100.0 %
+untarring "/home/jxstkxrsty/.mozbuild/sysroot-x86_64-linux-gnu.tar.zst"
+Using host sysroot in /home/jxstkxrsty/.mozbuild/sysroot-x86_64-linux-gnu
+checking for the target C compiler... /home/jxstkxrsty/gecko9/js/cc9-clang
+checking whether the target C compiler can be used... yes
+checking the target C compiler version... 22.1.8
+checking the target C compiler works... yes
+checking for the target C++ compiler... /home/jxstkxrsty/gecko9/js/cc9-clang++
+checking whether the target C++ compiler can be used... yes
+checking the target C++ compiler version... 22.1.8
+checking the target C++ compiler works... yes
+checking for the host C compiler... /home/jxstkxrsty/gecko9/js/cc9-clang
+checking whether the host C compiler can be used... yes
+checking the host C compiler version... 22.1.8
+checking the host C compiler works... yes
+checking for the host C++ compiler... /home/jxstkxrsty/gecko9/js/cc9-clang++
+checking whether the host C++ compiler can be used... yes
+checking the host C++ compiler version... 22.1.8
+checking the host C++ compiler works... yes
+checking for target linker... 
+DEBUG: Executing: `/home/jxstkxrsty/gecko9/js/cc9-clang -fuse-ld=lld -Wl,--version`
+DEBUG: Executing: `/home/jxstkxrsty/gecko9/js/cc9-clang -fuse-ld=gold -Wl,--version`
+DEBUG: Executing: `/home/jxstkxrsty/gecko9/js/cc9-clang -Wl,--version`
+ERROR: Failed to find an adequate linker
