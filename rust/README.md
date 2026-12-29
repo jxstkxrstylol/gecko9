@@ -58,8 +58,10 @@ Binaries and build output are intentionally not checked in.
 
   The script compiles the tracked runtime C objects (plus `signal_compat.c`)
   with clang and replaces them in a hash-verified copy of the base
-  `libcc9cxx.a`. Non-runtime objects (libc++/libc++abi/libunwind, crt0,
-  n9syscall, posix_llvm, ...) remain pinned by `BASE.sha256`.
+  `libcc9cxx.a`. It also exports `posix_llvm.o`'s existing reaper routine as
+  `cc9_register_child` (symbol rename only, `.text` checked identical).
+  Non-runtime objects (libc++/libc++abi/libunwind, crt0, n9syscall, other
+  posix_llvm code, ...) remain pinned by `BASE.sha256`.
 - `ld.lld` and `python3` on `PATH` (override linker with `CC9_LLD`).
 - For `scripts/run_probe_vm.py`: export `RUST9_VM_DIR` to the directory
   containing the `vm.py` harness and stock 9front ISO.

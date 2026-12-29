@@ -1,0 +1,22 @@
+make: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+js/src/shell/js
+/home/jxstkxrsty/gecko9/js/cc9-clang++ -std=gnu++20 -o ../../../dist/bin/js -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -fno-rtti -pthread -fno-sized-deallocation -fno-aligned-new -fno-math-errno -fno-exceptions -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -Wl,@/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell/js.list   -Wl,--build-id=uuid -Wl,-z,noexecstack -Wl,-z,text -Wl,-z,relro -Wl,-z,now -Wl,-z,nocopyreloc -fuse-ld=lld -Wl,-O0 -fstack-protector-strong -fstack-clash-protection -Wl,-rpath-link,/home/jxstkxrsty/gecko9/js/obj-plan9/dist/bin ../../../js/src/build/libjs_static.a ../../../build/pure_virtual/libpure_virtual.a -lm ../../../x86_64-unknown-plan9/release/libjsrust.a  -pie  -lm
+ld.lld: error: undefined symbol: cc9_register_child
+>>> referenced by std.335c24f4d39c08fc-cgu.11
+>>>               std-d3443dc5057f1d7a.std.335c24f4d39c08fc-cgu.11.rcgu.o:(<std::sys::process::plan9::Command>::spawn) in archive ../../../x86_64-unknown-plan9/release/libjsrust.a
+make[1]: *** [/home/jxstkxrsty/firefox-878c1c96/config/rules.mk:231: ../../../dist/bin/js] Error 1
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make: *** [/home/jxstkxrsty/firefox-878c1c96/config/rules.mk:170: default] Error 2
+make: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+RC=2

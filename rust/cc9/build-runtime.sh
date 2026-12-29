@@ -8,11 +8,14 @@
 #               (SHA-256 hashes checked against rust/cc9/BASE.sha256)
 #   CC9_OUT     output tree (default: rust/cc9/build/cc9)
 #   CC9_CLANG   C compiler (default: clang)
+#   OBJCOPY     objcopy (default: objcopy)
 #
 # The base archive supplies the non-runtime objects (libc++/libc++abi/
 # libunwind, crt0, n9syscall, posix_llvm, ...), because their sources are not
 # in the cc9 runtime reference snapshot. The nine C runtime objects below are
-# rebuilt from tracked source every run.
+# rebuilt from tracked source every run. posix_llvm.o is taken from the
+# hash-pinned base archive and its file-local reaper helper is exported as
+# cc9_register_child (code bytes unchanged) for Rust std's raw-rfork spawn.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,6 +23,7 @@ SRC="$HERE/runtime"
 OUT="${CC9_OUT:-$HERE/build/cc9}"
 BASE="${CC9_BASE:?set CC9_BASE to the pinned base cc9 tree}"
 CLANG="${CC9_CLANG:-clang}"
+OBJCOPY="${OBJCOPY:-objcopy}"
 RUNTIME_SOURCES=(fs net9 netcompat n9libc poll printf pthread shm9 stdio signal_compat)
 
 echo "== verify pinned runtime source =="
@@ -34,6 +38,7 @@ for f in "$BASE/lib/libcc9cxx.a" "$BASE/lib/libcc9m.a"; do
   [ -f "$f" ] || { echo "missing base archive: $f" >&2; exit 2; }
 done
 command -v "$CLANG" >/dev/null || { echo "missing compiler: $CLANG" >&2; exit 2; }
+command -v "$OBJCOPY" >/dev/null || { echo "missing objcopy: $OBJCOPY" >&2; exit 2; }
 
 rm -rf "$OUT"
 mkdir -p "$OUT/lib" "$OUT/obj"
@@ -60,6 +65,27 @@ for name in "${RUNTIME_SOURCES[@]}"; do
   "$CLANG" "${CFLAGS[@]}" -c "$SRC/$name.c" -o "$OUT/obj/$name.o"
 done
 
+echo "== export cc9_register_child from pinned posix_llvm.o =="
+# The base posix_llvm.o already implements child registration for fork() in
+# its file-local cc9_reap_forked(pid). Rust std's Plan 9 spawn path performs a
+# raw rfork and calls it as cc9_register_child(pid) to register the child with
+# the same per-parent reaper. Export that existing routine under its external
+# name without changing any instruction bytes.
+ar p "$BASE/lib/libcc9cxx.a" posix_llvm.o > "$OUT/obj/posix_llvm.base.o"
+"$OBJCOPY" \
+  --redefine-sym cc9_reap_forked=cc9_register_child \
+  --globalize-symbol=cc9_register_child \
+  "$OUT/obj/posix_llvm.base.o" "$OUT/obj/posix_llvm.o"
+nm -g --defined-only "$OUT/obj/posix_llvm.o" | grep ' T cc9_register_child$' >/dev/null || {
+  echo "posix_llvm.o does not export cc9_register_child" >&2
+  exit 1
+}
+cmp <("$OBJCOPY" -O binary --only-section=.text "$OUT/obj/posix_llvm.base.o" /dev/stdout) \
+    <("$OBJCOPY" -O binary --only-section=.text "$OUT/obj/posix_llvm.o" /dev/stdout) || {
+  echo "posix_llvm.o .text changed during symbol export" >&2
+  exit 1
+}
+
 echo "== replace runtime members in libcc9cxx.a =="
 # GNU ar 'r' replaces an existing member in place, preserving archive member
 # order (important for single-pass static link symbol resolution).
@@ -69,7 +95,7 @@ echo "== replace runtime members in libcc9cxx.a =="
     "$OUT/obj/fs.o" "$OUT/obj/net9.o" "$OUT/obj/netcompat.o" \
     "$OUT/obj/n9libc.o" "$OUT/obj/poll.o" "$OUT/obj/printf.o" \
     "$OUT/obj/pthread.o" "$OUT/obj/shm9.o" "$OUT/obj/stdio.o" \
-    "$OUT/obj/signal_compat.o"
+    "$OUT/obj/signal_compat.o" "$OUT/obj/posix_llvm.o"
 )
 
 echo "== output =="

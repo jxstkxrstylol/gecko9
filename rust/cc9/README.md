@@ -19,7 +19,9 @@ rebuilds the runtime objects for the Plan 9 target.
 - `build-runtime.sh` — verifies both manifests, compiles the nine runtime C
   files (plus `signal_compat.c`) with clang for `x86_64-unknown-none-elf`
   (`-femulated-tls` and unwind tables), and replaces those objects in a copy
-  of the base archive.
+  of the base archive. It also exports the pinned base `posix_llvm.o`'s
+  file-local reaper helper as global `cc9_register_child` (same function,
+  identical `.text` bytes) for Rust std's raw-rfork spawn path.
 
 ## What is and is not rebuilt
 
@@ -33,6 +35,16 @@ The script therefore produces a new cc9 tree where all nine runtime C objects
 plus `signal_compat.o` are built from source and the remaining objects come
 from the hash-verified base archive. `libcc9m.a` is copied from the
 hash-verified base archive.
+
+The base `posix_llvm.o` is copied from the hash-verified archive with one
+symbol-table change: its local `cc9_reap_forked` function is renamed and
+globalized to `cc9_register_child` via `objcopy`, and its `.text` bytes are
+checked to be unchanged. The function is the existing reaper registration
+called by `fork()` after `n9_rfork`; Rust std's Plan 9 `Command::spawn` uses a
+raw `n9_rfork` and calls `cc9_register_child(pid)` so `waitpid()` can reap the
+child (see `library/std/src/sys/process/plan9.rs` in the rust9 std overlay).
+Note that `cc9_reap_forked` does not use its argument, and the child of that
+raw rfork path immediately execs, so no child-side reaper reset is needed.
 
 ## Build
 
