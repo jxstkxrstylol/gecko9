@@ -1,0 +1,13 @@
+diff --git a/build/pure_virtual/pure_virtual.c b/build/pure_virtual/pure_virtual.c
+index 23b18f2aae..2aadc794f7 100644
+--- a/build/pure_virtual/pure_virtual.c
++++ b/build/pure_virtual/pure_virtual.c
+@@ -20,7 +20,7 @@
+ // instead of the system's abort.
+ #ifdef _MSC_VER
+ int __cdecl _purecall() { MOZ_CRASH("pure virtual call"); }
+-#else
++#elif !defined(XP_PLAN9)
+ __attribute__((visibility("hidden"))) void __cxa_pure_virtual() {
+   MOZ_CRASH("pure virtual call");
+ }

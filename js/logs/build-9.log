@@ -1,0 +1,138 @@
+make: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/build/pure_virtual'
+build/pure_virtual/pure_virtual.o
+/home/jxstkxrsty/gecko9/js/cc9-clang -o pure_virtual.o -c -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/system_wrappers -include /home/jxstkxrsty/firefox-878c1c96/config/gcc_hidden.h -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -DNDEBUG=1 -DTRIMMED=1 -I/home/jxstkxrsty/firefox-878c1c96/build/pure_virtual -I/home/jxstkxrsty/gecko9/js/obj-plan9/build/pure_virtual -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/include -DMOZILLA_CLIENT -include /home/jxstkxrsty/gecko9/js/obj-plan9/js/src/js-confdefs.h -pthread -fno-math-errno -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -Wall -Wbitfield-enum-conversion -Wempty-body -Wformat-type-confusion -Wignored-qualifiers -Wpointer-arith -Wshift-bool -Wshadow-field-in-constructor-modified -Wsign-compare -Wtautological-constant-in-range-compare -Wtype-limits -Wno-error=tautological-type-limit-compare -Wunreachable-code -Wunreachable-code-return -Wunused-but-set-parameter -Wvector-conversion -Wclass-varargs -Wfloat-overflow-conversion -Wfloat-zero-conversion -Wloop-analysis -Wno-range-loop-analysis -Winvalid-utf8 -Wstring-conversion -Wno-error=deprecated-declarations -Wno-error=array-bounds -Wno-error=free-nonheap-object -Wno-error=atomic-alignment -Wno-error=deprecated-builtins -Wformat -Wformat-security -Werror=implicit-function-declaration -Wno-psabi -Wthread-safety -Wthread-safety-pointer -Wno-error=builtin-macro-redefined -Wno-unknown-warning-option -Wno-character-conversion -fno-lto -fno-strict-aliasing -ffp-contract=off  -MD -MP -MF .deps/pure_virtual.o.pp  /home/jxstkxrsty/firefox-878c1c96/build/pure_virtual/pure_virtual.c
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/config/external/icu/data'
+make[1]: Nothing to be done for 'pre-compile'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/config/external/icu/data'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components/src/calendar'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components/src/calendar'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/temporal'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/temporal'
+clang: warning: argument unused during compilation: '-fstack-clash-protection' [-Wunused-command-line-argument]
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/debugger'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/debugger'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/ds'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/ds'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/build/pure_virtual'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/frontend'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/frontend'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/config/external/icu/common'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/config/external/icu/common'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/intgemm'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/intgemm'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gc'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gc'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/proxy'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/proxy'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/rust'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/rust'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/threading'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/threading'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/util'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/util'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jit'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jit'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/xsum'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/xsum'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/memory/build'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/memory/build'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/memory/mozalloc'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/memory/mozalloc'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/wasm'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/wasm'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/mfbt/zmij'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/mfbt/zmij'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/mfbt'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/mfbt'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/modules/zlib/src'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/modules/zlib/src'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/modules/fdlibm/src'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/modules/fdlibm/src'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/mozglue/baseprofiler'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/mozglue/baseprofiler'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/vm'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/vm'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/mozglue/static'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/mozglue/static'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/third_party/fmt'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/third_party/fmt'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/build/pure_virtual'
+build/pure_virtual/libpure_virtual.a
+rm -f libpure_virtual.a
+/home/jxstkxrsty/.mozbuild/clang/bin/llvm-ar crs libpure_virtual.a @/home/jxstkxrsty/gecko9/js/obj-plan9/build/pure_virtual/libpure_virtual_a.list
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/config/external/icu/i18n'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/config/external/icu/i18n'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/build/pure_virtual'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/config/external/icu/data'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/config/external/icu/data'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/mozglue/misc'
+make[1]: Nothing to be done for 'target-objects'.
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/mozglue/misc'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build'
+js/src/build/libjs_static.a
+rm -f libjs_static.a
+js/src/build/libmozjs-164a1.so
+rm -f ../../../dist/bin/libmozjs-164a1.so
+/home/jxstkxrsty/gecko9/js/cc9-clang++ -std=gnu++20 -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -fno-rtti -pthread -fno-sized-deallocation -fno-aligned-new -fno-math-errno -fno-exceptions -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -shared -Wl,-z,defs -o ../../../dist/bin/libmozjs-164a1.so -Wl,@/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build/libmozjs-164a1_so.list   -Wl,--build-id=uuid -Wl,-z,noexecstack -Wl,-z,text -Wl,-z,relro -Wl,-z,now -Wl,-z,nocopyreloc -fuse-ld=lld -Wl,-O0 -fstack-protector-strong -fstack-clash-protection -Wl,-rpath-link,/home/jxstkxrsty/gecko9/js/obj-plan9/dist/bin ../../../build/pure_virtual/libpure_virtual.a -lm ../../../x86_64-unknown-plan9/release/libjsrust.a  -Wl,-h,libmozjs-164a1.so -lm
+/home/jxstkxrsty/.mozbuild/clang/bin/llvm-ar crs libjs_static.a @/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build/libjs_static_a.list
+ld.lld: error: undefined symbol: main
+>>> referenced by crt0.c
+>>>               crt0.o:(__cc9_run) in archive /home/jxstkxrsty/gecko9/js/../rust/cc9/build/cc9/lib/libcc9cxx.a
+
+ld.lld: error: undefined symbol: cc9_register_child
+>>> referenced by std.335c24f4d39c08fc-cgu.11
+>>>               std-d3443dc5057f1d7a.std.335c24f4d39c08fc-cgu.11.rcgu.o:(<std::sys::process::plan9::Command>::spawn) in archive ../../../x86_64-unknown-plan9/release/libjsrust.a
+make[1]: *** [/home/jxstkxrsty/firefox-878c1c96/config/rules.mk:350: ../../../dist/bin/libmozjs-164a1.so] Error 1
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build'
+make: *** [/home/jxstkxrsty/firefox-878c1c96/config/recurse.mk:79: js/src/build/target] Error 2
+make: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9'
+RC=2
