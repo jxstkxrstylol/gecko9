@@ -1,0 +1,13 @@
+diff --git a/moz.configure b/moz.configure
+index fe3f6a2b0f..92f549149c 100755
+--- a/moz.configure
++++ b/moz.configure
+@@ -1022,7 +1022,7 @@ def system_zlib_default(js_standalone, target):
+     return (
+         js_standalone
+         and target.kernel not in ("WINNT", "Darwin")
+-        and target.os != "Android"
++        and target.os not in ("Android", "Plan9")
+     )
+ 
+ 
