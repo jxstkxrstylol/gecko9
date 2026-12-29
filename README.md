@@ -15,7 +15,7 @@ Native Firefox / Gecko port targeting unmodified stock **9front (`amd64`)** via 
 | **M2.1 (`m2b`)** | Native `argc`/`argv` entry, freestanding string/memory primitives, raw file I/O (`open`/`create`/`read`/`write`/`seek`/`close`), `exits` | `9front-11952.amd64` (2 vCPUs) | **PASS** |
 | **M2.2 (`m2c`)** | Recovered M1 runtime + M2.1 startup/libc + M2.0 page allocator across 8 `rfork` threads and `thread_local` | `9front-11952.amd64` (2 vCPUs) | **PASS** |
 | **M2.3 (Rust PAL & `mio`)** | Native `x86_64-unknown-plan9` Rust `std` PAL overlay (`panic=abort` sysroot) & `/net` TCP listener readiness/`mio` accept tests | 9front-11952.amd64 (2 vCPUs) | **PASS** |
-| **M3 (SpiderMonkey Shell)** | Standalone Mozilla SpiderMonkey JS shell (`/tmp/js`), 50k-object `gc()` stress test, and `jit-test` subset (`121/125` passing) | 9front-11952.amd64 (2 vCPUs) | **PASS** |
+| **M3 (SpiderMonkey Shell)** | Standalone Mozilla SpiderMonkey JS shell (`/tmp/js`), 50k-object `gc()` stress test, and `jit-test` subset (`121` passed, `4` failed, `6` skipped) | 9front-11952.amd64 (2 vCPUs) | **PASS** |
 
 ## Source and Artifact Notes
 
