@@ -1,0 +1,66 @@
+>>> ip/ipconfig
+ip/ipconfig
+term% 
+>>> hget http://10.0.2.2:18080/app > /tmp/js
+hget http://10.0.2.2:18080/app > /tmp/js
+term% 
+>>> chmod +x /tmp/js
+chmod +x /tmp/js
+term% 
+>>> hget http://10.0.2.2:18080/agent > /tmp/agent
+hget http://10.0.2.2:18080/agent > /tmp/agent
+term% 
+>>> chmod +x /tmp/agent
+chmod +x /tmp/agent
+term% 
+>>> hget http://10.0.2.2:18080/runstat > /tmp/runstat
+hget http://10.0.2.2:18080/runstat > /tmp/runstat
+term% 
+>>> chmod +x /tmp/runstat
+chmod +x /tmp/runstat
+term% 
+>>> /tmp/runstat /tmp/js -e 'print(getTimeZone())'
+/tmp/runstat /tmp/js -e 'print(getTimeZone())'
+UTC
+RUNSTAT wait=323 status=0x0 exited=1 code=0 signaled=0
+term% 
+>>> echo PST8PDT > /env/TZ
+echo PST8PDT > /env/TZ
+term% 
+>>> /tmp/runstat /tmp/js -e 'print(getTimeZone())'
+/tmp/runstat /tmp/js -e 'print(getTimeZone())'
+UTC
+RUNSTAT wait=330 status=0x0 exited=1 code=0 signaled=0
+term% 
+>>> /tmp/runstat /tmp/js -e 'print(new Date(0).toString())'
+/tmp/runstat /tmp/js -e 'print(new Date(0).toString())'
+Wed Dec 31 1969 16:00:00 GMT-0800 (Pacific Standard Time)
+RUNSTAT wait=336 status=0x0 exited=1 code=0 signaled=0
+term% 
+wrapper ping ok
+=== WRAP timezone-via-wrapper
+rc=0
+stdout='UTC\n'
+=== WRAP helperThreadCount
+rc=0
+stdout='helper=2\n'
+=== WRAP worker-simple
+rc=132
+stdout='after\n'
+stderr='cc9 fault: sys: trap: fault write addr=0x0 pc=0x679ad3\njs 357: suicide: sys: trap: fault write addr=0x0 pc=0x679ad3\n'
+=== WRAP worker-evaluate
+rc=132
+stdout='done\n'
+stderr='cc9 fault: sys: trap: fault write addr=0x0 pc=0x679ad3\njs 362: suicide: sys: trap: fault write addr=0x0 pc=0x679ad3\n'
+=== WRAP alloc-8M-array
+rc=134
+=== WRAP alloc-16M-array
+rc=134
+=== WRAP alloc-32M-array
+rc=134
+=== WRAP string-700M
+rc=0
+stdout='bigstring ok\n'
+=== WRAP sort-trampoline
+rc=3
+stderr="Error: can't open /tmp/js-src/jit-test/lib/prologue.js: No such file or directory\n"

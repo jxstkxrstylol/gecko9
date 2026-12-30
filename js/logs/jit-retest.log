@@ -1,0 +1,12 @@
+Exit code: 134
+FAIL - arrays/grow-large-array.js
+Exit code: 134
+FAIL - strings/bug-2017678.js
+Exit code: 134
+FAIL - strings/bug1972669.js
+Results: PASS: 1, FAIL: 3, TIMEOUT: 0, SKIP: 0 | 22.6s
+FAILURES:
+    arrays/grow-large-array.js
+    strings/bug-2017678.js
+    strings/bug1972669.js
+TIMEOUTS:

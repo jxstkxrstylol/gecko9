@@ -1,15 +1,29 @@
 diff --git a/js/src/shell/js.cpp b/js/src/shell/js.cpp
-index 6f7c4a2ac0..14f2a5d9a9 100644
+index 6f7c4a2ac0..06e42fba9a 100644
 --- a/js/src/shell/js.cpp
 +++ b/js/src/shell/js.cpp
-@@ -12917,7 +12917,14 @@ int main(int argc, char** argv) {
+@@ -12742,6 +12742,12 @@ int main(int argc, char** argv) {
+ 
+   int result;
+ 
++#ifdef XP_PLAN9
++  // Keep main's automatic objects in scope until after Shell returns so their
++  // destructors (including KillWorkerThreads) run before exit() below.
++  {
++#endif
++
+   setlocale(LC_ALL, "");
+ 
+   // Special-case stdout and stderr. We bump their refcounts to prevent them
+@@ -12917,7 +12923,15 @@ int main(int argc, char** argv) {
    }
  #endif
  
 +#ifdef XP_PLAN9
++  }
 +  // cc9's crt0 maps any nonzero return from main to a generic failure string
-+  // instead of preserving the numeric status. Use exit() so the test harness
-+  // can observe the shell's exit code (uncaught exception, quit(n), skip).
++  // instead of preserving the numeric status. Use exit() after the scope above
++  // has run destructors, so the test harness observes the shell's exit code.
 +  exit(result);
 +#else
    return result;

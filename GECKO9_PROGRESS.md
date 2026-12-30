@@ -458,3 +458,81 @@ This exercises arithmetic, string methods, RegExp, JSON, 50,000 mixed object/pro
 - Gecko9 changes committed on `master` (not pushed): `patches/0009-plan9-gc-memory-aligned-pages.patch`, `rust/cc9/runtime/n9libc.c`, `rust/cc9/SOURCE.sha256`, `js/logs/build-1.log`, `js/logs/build-7.log`, `js/logs/build-12.log`, `js/logs/build-13.log`, `js/logs/vm-js-shell.log`, and this ledger entry.
 - Firefox checkout commit `984f47e5d2` (`Use aligned malloc mappings for GC on Plan9`), not pushed.
 - Pre-existing untracked logs `js/logs/build-1.log` and `js/logs/build-7.log` were preserved untouched (not deleted or modified) and added to this commit so the referenced build evidence is tracked.
+
+---
+
+## Session 2026-12-30 — Patch 0010 cleanup fix, fresh JS test subsets, OOM and GC page-backend audit
+
+### Session identification
+
+- **Date:** 2026-12-30 (CET).
+- **Agent / model:** OpenCode / DeepSeek V4.1 Flash.
+- **Working directory:** `/home/jxstkxrsty/gecko9`; branch `master`; start HEAD `10dd992`.
+- **Firefox checkout:** `/home/jxstkxrsty/firefox-878c1c96`, base revision `878c1c96d85577adc5109424749cafb2035bdb83` (Firefox `164.0a1`), downstream HEAD `984f47e5d29a02e165a70caee36f5b86134de077` (`Use aligned malloc mappings for GC on Plan9`). Its `js/src/shell/js.cpp` has the updated patch 0010 applied and remains modified in that checkout.
+- **Host / target:** Linux Mint x86_64 host; target `x86_64-unknown-plan9` cc9 runtime, stock 9front `11952` amd64 under QEMU (1000M RAM, 2 vCPUs).
+- **Test transport:** unmodified upstream Python harnesses invoked `js/harness/js-remote.py`, which forwarded argv/stdout/stderr/exit status over TCP to `js/harness/plan9-agent.c` running in the guest. Guest test tree mirrored at `/tmp/js-src`; guest shell `/tmp/js`.
+
+### Patch 0010 fix and worker/shutdown verification
+
+`CONFIRMED` root cause of the previous `evalInWorker` rc132:
+
+- Old patch 0010 called `exit(result)` before `main`'s automatic objects were destroyed. The static `workerThreads` destructor then destroyed a still-joinable `Thread`, hitting the release assertion in `Thread::~Thread` (crash PCs observed at `0x679ad3`; `Thread::join` clears `hasThread` at `0x679d0d`).
+- Updated `patches/0010-plan9-shell-exit-status.patch` wraps `main`'s body in an `XP_PLAN9` scope and calls `exit(result)` only after local destructors (including `KillWatchdog` and `KillWorkerThreads`) run. Numeric exit codes are still preserved by calling `exit()` instead of returning a nonzero `int` from `main`.
+- `BUILT`: build 15 (`js/logs/build-15.log`) rebuilt the shell successfully with the updated patch; deployed to `/tmp/js` in the guest. Artifact `js/obj-plan9/dist/bin/js` SHA-256 `3ba0e8a03d9159d6c6ce231fb6038d1d22e6175b4d199e0cd2f22874a49492`.
+- `TESTED` in the guest: worker/shutdown probes `worker-print-sleep`, `worker-sleep-worker`, `no-threads-worker`, `helper-thread-count`, `worker-twice`, `worker-and-gc`, and baseline all exited rc0. Exit-code probes still work: uncaught `throw new Error('x')` exits rc3 with stderr; `quit(59)` exits rc59.
+
+### Fresh native JS test subsets
+
+`TESTED`: fresh VM launched, agent started (`AGENT_READY pid=448 port=20701`), tests re-extracted to `/tmp/js-src`, and both fixed subsets run serially (`-j 1`, timeout 70s, `--jitflags=none --no-xdr`) through the remote wrapper. No test files or harness rules were edited or skipped by us.
+
+- **jit-test subset** (125 listed tests): harness output `Results: PASS: 122, FAIL: 3, TIMEOUT: 0, SKIP: 6 | 108.1s`; log `js/logs/jit-test-subset.log`, failure list `js/logs/jit-test-failures.txt`, run record `js/logs/vm-suite-run-final.log`.
+  - `OBSERVED`: upstream jit-test computes its PASS counter as `n - len(failures)` without subtracting `SKIP` (`js/src/tests/lib/jittests.py`), so the literal PASS count includes the 6 skipped entries; the 125-test outcome is 116 passed, 6 skipped, 3 failed.
+- **jstests subset** (`non262/JSON Number Math Error Exceptions Array Date`): harness output `Results: PASS: 134, FAIL: 6, TIMEOUT: 0, SKIP: 1 | 111.5s` (141 tests collected because `Array` matches `ArrayBuffer`); log `js/logs/jstests-subset.log`, failure list `js/logs/jstests-failures.txt`.
+- **Failure group 1 — kernel OOM kill (3 jit-test failures, all rc134, empty stderr):** `arrays/grow-large-array.js`, `strings/bug-2017678.js`, `strings/bug1972669.js`. Serial console recorded `js <pid>: Killed: Insufficient physical memory`; the kernel kill bypasses SpiderMonkey's JS OOM exception path. For `allow-oom` tests the unmodified jit-test predicate expects stderr to contain `out of memory`, which cannot match an empty-stderr kernel kill.
+- **Failure group 2 — Date timezone (6 jstests failures, all rc3):** `non262/Date/realm-time-zone.js`, `non262/Date/time-zone-2038-pst.js`, `non262/Date/realm-locale.js`, `non262/Date/time-zone-path.js`, `non262/Date/time-zone-etc_localetime.js`, `non262/Date/time-zone-pst.js`. These assert default PST8PDT behavior. Earlier probes (`js/logs/vm-runtime-probes.log`) showed `/env/TZ=PST8PDT` changes `new Date(0).toString()` to PST/GMT-0800 but `getTimeZone()` stays `UTC`, because cc9 `localtime_r`/`localtime` return UTC and `tzset` is empty. Fixing this needs cc9 timezone support in the runtime, not a test change.
+
+### Controlled allocation / OOM probes
+
+`TESTED` and recorded in `js/logs/vm-oom-probes.log` (probes6 and probes7, including serial delta and source analysis):
+
+- Max-string boundary: `'a'.repeat(1073741824)` and `'a'.repeat(1073741823)` both throw caught `RangeError` ("repeat count must be less than infinity and not overflow maximum string size").
+- Large rope strings and buffers succeed: `repeat(256M)` / `repeat(512M)`, `ArrayBuffer(256M)` / `ArrayBuffer(384M)`, dense `Array(12M).fill(1)` (~29.18s) and `Array(16M).fill(1)` (~38.90s).
+- `bug1972669`: `"A".repeat(715827882)` alone succeeds as a rope in 0.44s; `s.slice(0,-1)` alone is OOM-killed rc134 after ~5.28s; the test's `slice(0,-1)+"\\"` is OOM-killed rc134. Source analysis: `String_repeat` is self-hosted rope construction, and `SubstringKernel` flattens the rope substring, allocating ~716 MB before `JSON.stringify`.
+- `bug-2017678`: building 2000 objects with a 2,000,000-char key succeeds (1.18s); `JSON.stringify` of 50 such objects succeeds with 100,000,351 chars (2.18s); 100 objects is OOM-killed rc134 (4.09s); full 2000-object probe is OOM-killed rc134 (5.59s). The kernel kills the shell during formatting before SpiderMonkey's maximum-string `InternalError` path.
+- `grow-large-array`: the test grows a dense array to 32M elements by repeated 100k spread-push; the 12M/16M dense fills succeeded, while the full growth run is OOM-killed rc134. Guest serial delta for probes7 recorded three kill lines per rc134 probe (main process plus helper threads, 9 lines for 3 killed runs).
+
+### GC memory backend audit (patch 0009)
+
+`OBSERVED` from `js/src/gc/Memory.cpp`, `js/src/gc/BufferAllocator.cpp`, cc9 runtime headers, and disassembly of pinned `libcc9cxx.a` `posix_llvm.o`:
+
+- `MapAlignedPages` on `XP_PLAN9` uses `posix_memalign(&region, alignment, length)`, `memset(region, 0, length)`, and `RecordMemoryAlloc(length)`. It ignores the `commit` parameter, so `Commit::No` requests (e.g. contiguous nursery reservation) still allocate and zero eagerly.
+- `UnmapInternal` calls `free(region)`; `UnmapPages` asserts alignment/page length then frees and calls `RecordMemoryFree(length)`.
+- `ProtectMemory` is a no-op on `XP_PLAN9`; `ProtectPages`/`UnprotectPages` enforce no page permissions/guard pages.
+- `BufferAllocator::shrinkLarge` is disabled on `XP_PLAN9` (same treatment as Windows), because a malloc-backed aligned region cannot be partially unmapped.
+- Decommit is currently a **successful no-op**: cc9 `sysconf(_SC_PAGESIZE)` returns `0x1000`/4096 (disassembly case 30), so `DecommitEnabled()` is true; `MarkPagesUnusedSoft`/`Hard` call `madvise(region, length, MADV_DONTNEED)`, and cc9's `madvise` (`posix_llvm.o` at `0xf00`) simply returns 0 without releasing pages.
+- `AllocateMappedContent`/`DeallocateMappedContent` were not exercised. `AllocateMappedContent` calls `MapAlignedPages` then `mmap(..., MAP_FIXED, ...)` at that address; cc9's `mmap` shim ignores the requested address, mallocs a new buffer, and reads the file into it, while `DeallocateMappedContent` calls `munmap`. This path is not compatible with the current shim as-is and remains blocked/unverified.
+- `MapAlignedPagesAsStack` calls `MapAlignedPages` on non-OpenBSD systems, so it inherits the aligned malloc behavior; no dedicated Plan 9 stack mapping was separately exercised.
+
+### M2.0 `m2/pages.h` comparison and decision
+
+`OBSERVED` from `m2/pages.h` and `m2/TEST_RESULTS.md`:
+
+- M2.0 is **PASS** natively for its tested subset: 1 MiB-aligned 1 MiB chunk, 8 threads sharing `brk` growth with zeroed/no-overlap pages, `segfree` decommit releasing/re-zeroing a page, and oversized request returning null. It uses a global mutex/bitmap, `brk` (24) to grow the shared data segment from `end` rounded up to 1 MiB, and `segfree` (32) to release pages.
+- API limits: `map(len, align)` requires nonzero `len` multiple of 4096 and power-of-two `align >= 4096`; `MAXPAGES = 1 << 18` caps the arena at 1 GiB of virtual addresses. `map` does not `memset`; it relies on kernel zeroed fresh/released pages.
+- `decommit(p, len)` returns bool while leaving the used bitmap set. `unmap(p, len)` calls `decommit`, aborts via `die("segfree failed")` on syscall failure, then clears bitmap entries. Freed addresses stay in the `brk` arena and can be reused.
+- Missing/unsuited for direct integration: no Protect/Unprotect (no mprotect), no file-backed mapped content, no soft-vs-hard decommit distinction, no random/high-address mapping, no separate stack-mapping support, a 1 GiB cap, and an abort-on-failure `unmap` policy.
+- **Decision:** keep patch 0009's `posix_memalign`/`free` backend for the current JS shell. It already provides 1 MiB alignment, zeroing, thread-safe allocation/free via cc9, has no 1 GiB cap, and is exercised by build 15 plus the fresh test subsets. M2.0 remains a verified prototype; revisiting it is useful when implementing real decommit/address-space behavior (e.g. routing `MarkPagesUnusedHard` through `segfree` or replacing the malloc-backed GC arena), with tests for failure handling, address reuse, >1 GiB, and threads. This assessment is also appended to `m2/TEST_RESULTS.md`.
+
+### Remaining limitations and blockers
+
+- Full-tree build (`make -C js/obj-plan9 -j4`) remains deferred: undeclared `open_memstream` in `js/src/jsapi-tests/testPrintError.cpp`, undeclared `caddr_t` in `mfbt/tests/TestPoisonArea.cpp`, and prior shared-library link failure `undefined symbol: main`.
+- JIT and Wasm executable-memory paths remain unvalidated because JIT is disabled (`--disable-jit` / `JS_CODEGEN_NONE=1`).
+- GC `ProtectPages`/guard-page enforcement absent; GC decommit (`madvise`) is a successful no-op; `BufferAllocator::shrinkLarge` disabled; `AllocateMappedContent`/`DeallocateMappedContent` unverified/incompatible with cc9's malloc-backed mmap shim; `Commit::No` ignored by the aligned malloc backend.
+- Six Date jstests fail due to cc9 timezone behavior (`localtime_r`/`localtime`/`tzset`); six jit-test skips are harness outcomes, not run failures.
+- Three jit-test OOM tests fail because the 1000M-RAM guest kernel kills large-allocation attempts (rc134, empty stderr) before JS-level OOM error reporting; full suites (9711 jit-test, 60511 jstests) were not run in this QEMU session. Only the documented fixed subsets were run.
+- Gecko embedding, XPCOM startup, NSPR/Necko, NSS/TLS, widget/graphics, and multiprocess Firefox paths were not worked on or validated.
+
+### Git state (end of session)
+
+- Gecko9 `master` changes committed without pushing: updated `patches/0010-plan9-shell-exit-status.patch`, new `js/harness/js-remote.py` and `js/harness/plan9-agent.c`, all session logs under `js/logs/` including `vm-oom-probes.log`, this ledger entry, README count update, and the M2.0 assessment in `m2/TEST_RESULTS.md`.
+- Firefox checkout `/home/jxstkxrsty/firefox-878c1c96` kept at downstream HEAD `984f47e5d2` with its existing modified `js/src/shell/js.cpp` preserved (patch 0010 update not committed in that checkout).

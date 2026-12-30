@@ -1,0 +1,40 @@
+## non262/Date/realm-time-zone.js: rc = 3, run time = 0.485274
+/tmp/js-src/tests/non262/Date/realm-time-zone.js:11:9 Error: Assertion failed: got false, expected true
+Stack:
+  @/tmp/js-src/tests/non262/Date/realm-time-zone.js:11:9
+REGRESSION - non262/Date/realm-time-zone.js
+## non262/Date/time-zone-2038-pst.js: rc = 3, run time = 0.480837
+/tmp/js-src/tests/non262/Date/time-zone-2038-pst.js:3:9 Error: Assertion failed: got false, expected true: The default time zone is set to PST8PDT for all jstests (when run in the shell)
+Stack:
+  @/tmp/js-src/tests/non262/Date/time-zone-2038-pst.js:3:9
+REGRESSION - non262/Date/time-zone-2038-pst.js
+## non262/Date/realm-locale.js: rc = 3, run time = 0.527389
+/tmp/js-src/tests/non262/Date/realm-locale.js:31:11 Error: Assertion failed: got "Coordinated Universal Time", expected "Pacific Standard Time"
+Stack:
+  test@/tmp/js-src/tests/non262/Date/realm-locale.js:31:11
+  @/tmp/js-src/tests/non262/Date/realm-locale.js:55:5
+REGRESSION - non262/Date/realm-locale.js
+## non262/Date/time-zone-path.js: rc = 3, run time = 0.498201
+/tmp/js-src/tests/non262/Date/time-zone-path.js:3:9 Error: Assertion failed: got false, expected true: The default time zone is set to PST8PDT for all jstests (when run in the shell)
+Stack:
+  @/tmp/js-src/tests/non262/Date/time-zone-path.js:3:9
+REGRESSION - non262/Date/time-zone-path.js
+## non262/Date/time-zone-etc_localetime.js: rc = 3, run time = 0.505794
+/tmp/js-src/tests/non262/Date/time-zone-etc_localetime.js:3:9 Error: Assertion failed: got false, expected true: The default time zone is set to PST8PDT for all jstests (when run in the shell)
+Stack:
+  @/tmp/js-src/tests/non262/Date/time-zone-etc_localetime.js:3:9
+REGRESSION - non262/Date/time-zone-etc_localetime.js
+## non262/Date/time-zone-pst.js: rc = 3, run time = 0.532588
+/tmp/js-src/tests/non262/Date/time-zone-pst.js:8:9 Error: Assertion failed: got false, expected true: The default time zone is set to PST8PDT for all jstests (when run in the shell)
+Stack:
+  @/tmp/js-src/tests/non262/Date/time-zone-pst.js:8:9
+REGRESSION - non262/Date/time-zone-pst.js
+Results: PASS: 134, FAIL: 6, TIMEOUT: 0, SKIP: 1 | 111.5s
+REGRESSIONS
+    non262/Date/realm-time-zone.js
+    non262/Date/time-zone-2038-pst.js
+    non262/Date/realm-locale.js
+    non262/Date/time-zone-path.js
+    non262/Date/time-zone-etc_localetime.js
+    non262/Date/time-zone-pst.js
+FAIL

@@ -1,0 +1,13 @@
+=== jit-test subset run 2026-12-30T12:16:32Z ===
+COMMAND: python3 /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/jit_test.py /home/jxstkxrsty/gecko9/js/harness/js-remote.py -r /home/jxstkxrsty/gecko9/js/logs/jit-subset-tests.txt --jitflags=none --no-xdr --no-progress -j 1 -t 70 -o -F -f -w /home/jxstkxrsty/gecko9/js/logs/jit-test-failures.txt --write-failure-output
+JIT_RC=2
+=== jstests subset run 2026-12-30T12:18:20Z ===
+COMMAND: python3 /home/jxstkxrsty/firefox-878c1c96/js/src/tests/jstests.py /home/jxstkxrsty/gecko9/js/harness/js-remote.py --no-xdr --no-progress -j 1 -t 70 -o -F --failure-file /home/jxstkxrsty/gecko9/js/logs/jstests-failures.txt non262/JSON non262/Number non262/Math non262/Error non262/Exceptions non262/Array non262/Date
+JSTESTS_RC=1
+=== summary ===
+    /home/jxstkxrsty/gecko9/js/harness/js-remote.py -p /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/lib/prologue.js -e 'const platform='"'"'linux'"'"'' -e 'const libdir='"'"'/home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/lib/'"'"'' -e 'const scriptdir='"'"'/home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/tests/strings/'"'"'' --module-load-path /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/modules/ -f /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/tests/strings/bug-2017678.js
+    /home/jxstkxrsty/gecko9/js/harness/js-remote.py -p /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/lib/prologue.js -e 'const platform='"'"'linux'"'"'' -e 'const libdir='"'"'/home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/lib/'"'"'' -e 'const scriptdir='"'"'/home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/tests/strings/'"'"'' --module-load-path /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/modules/ -f /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/tests/strings/bug1972669.js
+TIMEOUTS:
+    non262/Date/time-zone-etc_localetime.js
+    non262/Date/time-zone-pst.js
+FAIL

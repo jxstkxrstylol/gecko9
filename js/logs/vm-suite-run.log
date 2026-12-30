@@ -1,0 +1,32 @@
+>>> ip/ipconfig
+ip/ipconfig
+term% 
+>>> hget http://10.0.2.2:18080/app > /tmp/js
+hget http://10.0.2.2:18080/app > /tmp/js
+term% 
+>>> chmod +x /tmp/js
+chmod +x /tmp/js
+term% 
+>>> hget http://10.0.2.2:18080/agent > /tmp/agent
+hget http://10.0.2.2:18080/agent > /tmp/agent
+term% 
+>>> chmod +x /tmp/agent
+chmod +x /tmp/agent
+term% 
+>>> hget http://10.0.2.2:18080/tests-subset.tgz > /tmp/tests.tgz
+hget http://10.0.2.2:18080/tests-subset.tgz > /tmp/tests.tgz
+term% 
+>>> mkdir /tmp/js-src && cd /tmp/js-src && tar xzf /tmp/tests.tgz
+mkdir /tmp/js-src && cd /tmp/js-src && tar xzf /tmp/tests.tgz
+term% 
+>>> ls -l /tmp/js-src/tests/non262/Array/array-001.js /tmp/js-src/jit-test/lib/prologue.js
+ls -l /tmp/js-src/tests/non262/Array/array-001.js /tmp/js-src/jit-test/lib/prologue.js
+--rw-rw-r-- M 42 glenda glenda 1231 Dec 29 16:03 /tmp/js-src/jit-test/lib/prologue.js
+--rw-rw-r-- M 42 glenda glenda 1907 Dec 29 16:03 /tmp/js-src/tests/non262/Array/array-001.js
+term% 
+wrapper ping ok
+=== START jit-test-subset: ['python3', '/home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/jit_test.py', '/home/jxstkxrsty/gecko9/js/harness/js-remote.py', '-r', '/home/jxstkxrsty/gecko9/js/logs/jit-subset-tests.txt', '--jitflags=none', '--no-xdr', '--no-progress', '-j', '1', '-t', '70', '-o', '-F', '-f', '-w', '/home/jxstkxrsty/gecko9/js/logs/jit-test-failures.txt', '--write-failure-output']
+=== END jit-test-subset rc=2 log=/home/jxstkxrsty/gecko9/js/logs/jit-test-subset.log
+=== START jstests-subset: ['python3', '/home/jxstkxrsty/firefox-878c1c96/js/src/tests/jstests.py', '--js-shell', '/home/jxstkxrsty/gecko9/js/harness/js-remote.py', '--no-xdr', '--no-progress', '-j', '1', '-t', '70', '-o', '-F', '--failure-file', '/home/jxstkxrsty/gecko9/js/logs/jstests-failures.txt', 'non262/JSON', 'non262/Number', 'non262/Math', 'non262/Error', 'non262/Exceptions', 'non262/Array', 'non262/Date']
+=== END jstests-subset rc=1 log=/home/jxstkxrsty/gecko9/js/logs/jstests-subset.log
+DONE jit_rc=2 jstests_rc=1

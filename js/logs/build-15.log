@@ -1,0 +1,47 @@
+make: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9'
+make recurse_compile
+make[3]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+js/src/shell/Unified_cpp_js_src_shell1.o
+/home/jxstkxrsty/gecko9/js/cc9-clang++ -std=gnu++20 -o Unified_cpp_js_src_shell1.o -c -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/system_wrappers -include /home/jxstkxrsty/firefox-878c1c96/config/gcc_hidden.h -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -DNDEBUG=1 -DTRIMMED=1 -DMOZ_HAS_MOZGLUE -DJS_CACHEIR_SPEW -DJS_STRUCTURED_SPEW -DEXPORT_JS_API -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/include -DMOZILLA_CLIENT -include /home/jxstkxrsty/gecko9/js/obj-plan9/js/src/js-confdefs.h -fno-rtti -pthread -fno-sized-deallocation -fno-aligned-new -fno-math-errno -fno-exceptions -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -Wall -Wbitfield-enum-conversion -Wempty-body -Wformat-type-confusion -Wignored-qualifiers -Wimplicit-int-enum-cast -Woctal-prefix-extension -Wpointer-arith -Wshift-bool -Wshadow-field-in-constructor-modified -Wsign-compare -Wtautological-constant-in-range-compare -Wtype-limits -Wno-error=tautological-type-limit-compare -Wunreachable-code -Wunreachable-code-return -Wunused-but-set-parameter -Wvector-conversion -Wno-invalid-offsetof -Wclass-varargs -Wempty-init-stmt -Wfloat-overflow-conversion -Wfloat-zero-conversion -Wloop-analysis -Wno-range-loop-analysis -Wno-deprecated-anon-enum-enum-conversion -Wno-deprecated-enum-enum-conversion -Wdeprecated-literal-operator -Winvalid-utf8 -Wcomma -Wimplicit-fallthrough -Wstring-conversion -Wno-inline-new-delete -Wno-error=deprecated-declarations -Wno-error=array-bounds -Wno-error=free-nonheap-object -Wno-error=atomic-alignment -Wno-error=deprecated-builtins -Wformat -Wformat-security -Wno-psabi -Wthread-safety -Wthread-safety-pointer -Wno-error=builtin-macro-redefined -Wno-vla-cxx-extension -Wno-unknown-warning-option -Wno-character-conversion -Werror=format -Wdeprecated-this-capture -Wdeprecated-anon-enum-enum-conversion -Wdeprecated-enum-enum-conversion -fno-strict-aliasing -ffp-contract=off  -MD -MP -MF .deps/Unified_cpp_js_src_shell1.o.pp  Unified_cpp_js_src_shell1.cpp
+clang++: warning: argument unused during compilation: '-fstack-clash-protection' [-Wunused-command-line-argument]
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+js/src/shell/js
+/home/jxstkxrsty/gecko9/js/cc9-clang++ -std=gnu++20 -o ../../../dist/bin/js -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -fno-rtti -pthread -fno-sized-deallocation -fno-aligned-new -fno-math-errno -fno-exceptions -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -Wl,@/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell/js.list   -Wl,--build-id=uuid -Wl,-z,noexecstack -Wl,-z,text -Wl,-z,relro -Wl,-z,now -Wl,-z,nocopyreloc -fuse-ld=lld -Wl,-O0 -fstack-protector-strong -fstack-clash-protection -Wl,-rpath-link,/home/jxstkxrsty/gecko9/js/obj-plan9/dist/bin ../../../js/src/build/libjs_static.a ../../../build/pure_virtual/libpure_virtual.a -lm ../../../x86_64-unknown-plan9/release/libjsrust.a  -pie  -lm
+../../../dist/bin/js: 44158166 bytes  text=37665216 data=518848 bss=273319312 syms=5974062 entry=0xac4c70
+/home/jxstkxrsty/.mozbuild/srcdirs/firefox-878c1c96-094ede9564db/_virtualenvs/build/bin/python -m mozbuild.action.check_binary ../../../dist/bin/js
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[3]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9'
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+/home/jxstkxrsty/.mozbuild/srcdirs/firefox-878c1c96-094ede9564db/_virtualenvs/build/bin/python -m mozbuild.action.process_install_manifest --track /home/jxstkxrsty/gecko9/js/obj-plan9/_build_manifests/built/js/src/shell/misc.track /home/jxstkxrsty/gecko9/js/obj-plan9 /home/jxstkxrsty/gecko9/js/obj-plan9/_build_manifests/built/js/src/shell/misc
+Elapsed: 0.00s; From /home/jxstkxrsty/gecko9/js/obj-plan9: Kept 2 existing; Added/updated 0; Removed 0 files and 0 directories.
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[2]: Nothing to be done for 'misc'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[2]: Nothing to be done for 'libs'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[2]: Nothing to be done for 'tools'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'

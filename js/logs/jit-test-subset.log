@@ -1,0 +1,12 @@
+Exit code: 134
+FAIL - arrays/grow-large-array.js
+Exit code: 134
+FAIL - strings/bug-2017678.js
+Exit code: 134
+FAIL - strings/bug1972669.js
+Results: PASS: 122, FAIL: 3, TIMEOUT: 0, SKIP: 6 | 108.1s
+FAILURES:
+    /home/jxstkxrsty/gecko9/js/harness/js-remote.py -p /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/lib/prologue.js -e 'const platform='"'"'linux'"'"'' -e 'const libdir='"'"'/home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/lib/'"'"'' -e 'const scriptdir='"'"'/home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/tests/arrays/'"'"'' --module-load-path /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/modules/ -f /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/tests/arrays/grow-large-array.js
+    /home/jxstkxrsty/gecko9/js/harness/js-remote.py -p /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/lib/prologue.js -e 'const platform='"'"'linux'"'"'' -e 'const libdir='"'"'/home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/lib/'"'"'' -e 'const scriptdir='"'"'/home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/tests/strings/'"'"'' --module-load-path /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/modules/ -f /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/tests/strings/bug-2017678.js
+    /home/jxstkxrsty/gecko9/js/harness/js-remote.py -p /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/lib/prologue.js -e 'const platform='"'"'linux'"'"'' -e 'const libdir='"'"'/home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/lib/'"'"'' -e 'const scriptdir='"'"'/home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/tests/strings/'"'"'' --module-load-path /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/modules/ -f /home/jxstkxrsty/firefox-878c1c96/js/src/jit-test/tests/strings/bug1972669.js
+TIMEOUTS:

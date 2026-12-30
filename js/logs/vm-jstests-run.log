@@ -1,0 +1,24 @@
+>>> ip/ipconfig
+ip/ipconfig
+term% 
+>>> hget http://10.0.2.2:18080/app > /tmp/js
+hget http://10.0.2.2:18080/app > /tmp/js
+term% 
+>>> chmod +x /tmp/js
+chmod +x /tmp/js
+term% 
+>>> hget http://10.0.2.2:18080/agent > /tmp/agent
+hget http://10.0.2.2:18080/agent > /tmp/agent
+term% 
+>>> chmod +x /tmp/agent
+chmod +x /tmp/agent
+term% 
+>>> hget http://10.0.2.2:18080/tests-subset.tgz > /tmp/tests.tgz
+hget http://10.0.2.2:18080/tests-subset.tgz > /tmp/tests.tgz
+term% 
+>>> mkdir /tmp/js-src && cd /tmp/js-src && tar xzf /tmp/tests.tgz
+mkdir /tmp/js-src && cd /tmp/js-src && tar xzf /tmp/tests.tgz
+term% 
+wrapper ping ok
+=== START python3 /home/jxstkxrsty/firefox-878c1c96/js/src/tests/jstests.py /home/jxstkxrsty/gecko9/js/harness/js-remote.py --no-xdr --no-progress -j 1 -t 70 -o -F --failure-file /home/jxstkxrsty/gecko9/js/logs/jstests-failures.txt non262/JSON non262/Number non262/Math non262/Error non262/Exceptions non262/Array non262/Date
+=== END rc= 1

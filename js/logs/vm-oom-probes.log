@@ -1,0 +1,120 @@
+SpiderMonkey shell controlled allocation / OOM probes
+=====================================================
+
+Date: 2026-12-30 (CET)
+Target: stock 9front 11952 amd64 under QEMU, 1000M RAM, 2 vCPUs
+Shell: js/obj-plan9/dist/bin/js (build 15, after patch 0010 destructor-scope fix)
+Guest path: /tmp/js
+Transport: js/harness/js-remote.py -> js/harness/plan9-agent.c over TCP 127.0.0.1:20701
+Runner: python3 /tmp/opencode/run_js_probe.py <spec.json>
+Mode: serial (-j 1), each probe is a fresh /tmp/js invocation (timeout from spec)
+
+probes6 (run 2026-12-30 13:26 CET)
+---------------------------------
+
+Specs:
+
+  maxstr-1073741824: try { let s='a'.repeat(1073741824); print('ok', s.length); } catch(e) { print('caught', e.name, e.message); }
+  maxstr-1073741823: try { let s='a'.repeat(1073741823); print('ok', s.length); } catch(e) { print('caught', e.name, e.message); }
+  string-repeat-256M: print('start'); let s='a'.repeat(256*1024*1024); print('ok', s.length, s.charCodeAt(0));
+  string-repeat-512M: print('start'); let s='a'.repeat(512*1024*1024); print('ok', s.length, s.charCodeAt(0));
+  arraybuffer-256M: print('start'); let b=new ArrayBuffer(256*1024*1024); print('ok', b.byteLength);
+  arraybuffer-384M: print('start'); try { let b=new ArrayBuffer(384*1024*1024); print('ok', b.byteLength); } catch(e) { print('caught', e.name, e.message); }
+  array-fill-12M: print('start'); let a=new Array(12*1024*1024).fill(1); print('ok', a.length);
+  array-fill-16M: print('start'); let a=new Array(16*1024*1024).fill(1); print('ok', a.length);
+  bug1972669-repeat: print('start'); let s='A'.repeat(715827882); print('rep', s.length);
+  bug1972669-slice-concat: print('start'); let s='A'.repeat(715827882); print('rep', s.length); s=s.slice(0,-1)+'\\'; print('cat', s.length);
+
+Results:
+
+=== maxstr-1073741824 rc=0 t=0.44s
+stdout: 'caught RangeError repeat count must be less than infinity and not overflow maximum string size\n'
+=== maxstr-1073741823 rc=0 t=0.44s
+stdout: 'caught RangeError repeat count must be less than infinity and not overflow maximum string size\n'
+=== string-repeat-256M rc=0 t=1.15s
+stdout: 'start\nok 268435456 97\n'
+=== string-repeat-512M rc=0 t=1.85s
+stdout: 'start\nok 536870912 97\n'
+=== arraybuffer-256M rc=0 t=1.03s
+stdout: 'start\nok 268435456\n'
+=== arraybuffer-384M rc=0 t=1.36s
+stdout: 'start\nok 402653184\n'
+=== array-fill-12M rc=0 t=29.18s
+stdout: 'start\nok 12582912\n'
+=== array-fill-16M rc=0 t=38.90s
+stdout: 'start\nok 16777216\n'
+=== bug1972669-repeat rc=0 t=0.44s
+stdout: 'start\nrep 715827882\n'
+=== bug1972669-slice-concat rc=134 t=3.40s
+stdout: 'start\nrep 715827882\n'
+
+probes7 (run 2026-12-30 13:28 CET)
+---------------------------------
+
+Specs:
+
+  bug1972669-slice-only: print('start'); let s='A'.repeat(715827882); print('rep', s.length); let u=s.slice(0,-1); print('slice', u.length);
+  bug2017678-build-only: print('start'); const name='a'.repeat(2000000); const count=2000; let a=[]; for(let i=0;i<count;i++){ let o={}; o[name]=1; a.push(o); } print('built', a.length);
+  bug2017678-json-50: const name='a'.repeat(2000000); const count=50; let a=[]; for(let i=0;i<count;i++){ let o={}; o[name]=1; a.push(o); } print('built', a.length); try { let j=JSON.stringify(a); print('json', j.length); } catch(e) { print('caught', e.name, e.message); }
+  bug2017678-json-100: same as json-50 with count=100
+  bug2017678-full-probe: print('start'); const name='a'.repeat(2000000); const count=2000; let a=[]; for(let i=0;i<count;i++){ let o={}; o[name]=1; a.push(o); } print('built', a.length); try { let j=JSON.stringify(a); print('json', j.length); } catch(e) { print('caught', e.name, e.message); }
+
+Results:
+
+=== bug1972669-slice-only rc=134 t=5.28s
+stdout: 'start\nrep 715827882\n'
+=== bug2017678-build-only rc=0 t=1.18s
+stdout: 'start\nbuilt 2000\n'
+=== bug2017678-json-50 rc=0 t=2.18s
+stdout: 'built 50\njson 100000351\n'
+=== bug2017678-json-100 rc=134 t=4.09s
+stdout: 'built 100\n'
+=== bug2017678-full-probe rc=134 t=5.59s
+stdout: 'start\nbuilt 2000\n'
+
+Guest serial delta during probes7
+---------------------------------
+
+Snapshot taken immediately before probes7 (/tmp/opencode/serial.before-probes7);
+tail delta from /tmp/opencode/rust9-vm/serial.log:
+
+js 1527: Killed: Insufficient physical memory
+js 1525: Killed: Insufficient physical memory
+js 1528: Killed: Insufficient physical memory
+js 1539: Killed: Insufficient physical memory
+js 1538: Killed: Insufficient physical memory
+js 1540: Killed: Insufficient physical memory
+js 1542: Killed: Insufficient physical memory
+js 1543: Killed: Insufficient physical memory
+js 1544: Killed: Insufficient physical memory
+
+The three rc=134 probes in probes7 (slice-only, json-100, full-probe) each
+produced three kernel kill lines (main process plus helper threads); exit
+code 134 was reported by the agent with empty stdout/stderr after the marker
+printed before the failing operation.
+
+Observed grouping
+-----------------
+
+- strings/bug1972669.js / bug1972669-slice-only: `String.prototype.repeat`
+  (self-hosted in js/src/builtin/String.js) builds a rope cheaply; flattening
+  the rope in `SubstringKernel` (js/src/builtin/String.cpp) for
+  `s.slice(0,-1)` allocates the ~716 MB flattened result, and the kernel kills
+  the shell. `repeat` alone succeeds; `slice` alone fails.
+- strings/bug-2017678.js: building 2000 objects with a 2,000,000-character key
+  succeeds. JSON.stringify of 50 such objects succeeds with 100,000,351 chars.
+  JSON.stringify of 100 objects is killed while formatting, before reaching
+  SpiderMonkey's maximum-string InternalError path; the full 2000-object case is
+  killed the same way.
+- arrays/grow-large-array.js: dense-array growth to 32M elements via repeated
+  `array.push(...extra)` is killed by the kernel; controlled dense fills of
+  12M and 16M elements succeed. The unmodified jit-test `allow-oom` predicate
+  expects the shell's stderr to contain "out of memory", but the kernel kill
+  leaves stderr empty (rc=134).
+
+Limitation
+----------
+
+These failures are caused by the stock 9front guest's memory limit (plus the
+shell's 256 MB stack reservation and large BSS), not by a JS exception path.
+They are recorded as unresolved failures; no test was skipped or modified.
