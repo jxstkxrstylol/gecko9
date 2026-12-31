@@ -1,0 +1,298 @@
+make: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/rust'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/rust'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[3]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[3]: Nothing to be done for 'pre-export'.
+make[3]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gdb'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gdb'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/tests'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/tests'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/debugger'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/debugger'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/ds'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/ds'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/frontend'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/frontend'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gc'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gc'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jit'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jit'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/proxy'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/proxy'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/threading'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/threading'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/util'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/util'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/vm'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/vm'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/wasm'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/wasm'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/xsum'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/xsum'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/normalizer_glue'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/normalizer_glue'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/temporal'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/temporal'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl/collator_glue'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl/collator_glue'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl/locale_glue'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl/locale_glue'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp/properties_glue'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp/properties_glue'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/intgemm'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/intgemm'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/bidi'
+make[2]: Nothing to be done for 'pre-export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/bidi'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components'
+make[3]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components/src/calendar'
+make[3]: Nothing to be done for 'pre-export'.
+make[3]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components/src/calendar'
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/rust'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/rust'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[3]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[3]: Nothing to be done for 'export'.
+make[3]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gdb'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gdb'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/tests'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/tests'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/debugger'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/debugger'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/ds'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/ds'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/frontend'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/frontend'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gc'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gc'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jit'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jit'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/proxy'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/proxy'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/threading'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/threading'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/util'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/util'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/vm'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/vm'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/wasm'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/wasm'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/xsum'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/xsum'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/normalizer_glue'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/normalizer_glue'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/temporal'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/temporal'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl/collator_glue'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl/collator_glue'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl/locale_glue'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl/locale_glue'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp/properties_glue'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp/properties_glue'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/intgemm'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/intgemm'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/bidi'
+make[2]: Nothing to be done for 'export'.
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/bidi'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components'
+make[3]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components/src/calendar'
+make[3]: Nothing to be done for 'export'.
+make[3]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components/src/calendar'
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/intl/components'
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'
+make[1]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'
+make[2]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9'
+make recurse_compile
+make[3]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/rust'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/rust'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/temporal'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/temporal'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/debugger'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/debugger'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin/intl'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/ds'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/ds'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/builtin'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/intgemm'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/intgemm'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gc'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gc'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/frontend'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/frontend'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/proxy'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/proxy'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/irregexp'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/threading'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/threading'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/util'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/util'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/xsum'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/xsum'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gdb'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/gdb'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/wasm'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/wasm'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jit'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jit'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/editline'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[4]: Nothing to be done for 'target-objects'.
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/shell'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/vm'
+js/src/vm/Unified_cpp_js_src_vm3.o
+/home/jxstkxrsty/gecko9/js/cc9-clang++ -std=gnu++20 -o Unified_cpp_js_src_vm3.o -c -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/system_wrappers -include /home/jxstkxrsty/firefox-878c1c96/config/gcc_hidden.h -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -DNDEBUG=1 -DTRIMMED=1 -DJS_CACHEIR_SPEW -DJS_STRUCTURED_SPEW -DEXPORT_JS_API -DMOZ_HAS_MOZGLUE -DMOZ_SUPPORT_LEAKCHECKING -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/include -DMOZILLA_CLIENT -include /home/jxstkxrsty/gecko9/js/obj-plan9/js/src/js-confdefs.h -fno-rtti -pthread -fno-sized-deallocation -fno-aligned-new -fno-math-errno -fno-exceptions -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -Wall -Wbitfield-enum-conversion -Wempty-body -Wformat-type-confusion -Wignored-qualifiers -Wimplicit-int-enum-cast -Woctal-prefix-extension -Wpointer-arith -Wshift-bool -Wshadow-field-in-constructor-modified -Wsign-compare -Wtautological-constant-in-range-compare -Wtype-limits -Wno-error=tautological-type-limit-compare -Wunreachable-code -Wunreachable-code-return -Wunused-but-set-parameter -Wvector-conversion -Wno-invalid-offsetof -Wclass-varargs -Wempty-init-stmt -Wfloat-overflow-conversion -Wfloat-zero-conversion -Wloop-analysis -Wno-range-loop-analysis -Wno-deprecated-anon-enum-enum-conversion -Wno-deprecated-enum-enum-conversion -Wdeprecated-literal-operator -Winvalid-utf8 -Wcomma -Wimplicit-fallthrough -Wstring-conversion -Wno-inline-new-delete -Wno-error=deprecated-declarations -Wno-error=array-bounds -Wno-error=free-nonheap-object -Wno-error=atomic-alignment -Wno-error=deprecated-builtins -Wformat -Wformat-security -Wno-psabi -Wthread-safety -Wthread-safety-pointer -Wno-error=builtin-macro-redefined -Wno-vla-cxx-extension -Wno-unknown-warning-option -Wno-character-conversion -Werror=format -Wdeprecated-this-capture -Wdeprecated-anon-enum-enum-conversion -Wdeprecated-enum-enum-conversion -fno-strict-aliasing -ffp-contract=off  -MD -MP -MF .deps/Unified_cpp_js_src_vm3.o.pp  Unified_cpp_js_src_vm3.cpp
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests'
+js/src/jsapi-tests/Unified_cpp_js_src_jsapi-tests17.o
+/home/jxstkxrsty/gecko9/js/cc9-clang++ -std=gnu++20 -o Unified_cpp_js_src_jsapi-tests17.o -c -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/system_wrappers -include /home/jxstkxrsty/firefox-878c1c96/config/gcc_hidden.h -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -DNDEBUG=1 -DTRIMMED=1 -DMOZ_HAS_MOZGLUE -DJS_CACHEIR_SPEW -DJS_STRUCTURED_SPEW -DEXPORT_JS_API -Dtopsrcdir=/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src/jsapi-tests -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/include -DMOZILLA_CLIENT -include /home/jxstkxrsty/gecko9/js/obj-plan9/js/src/js-confdefs.h -fno-rtti -pthread -fno-sized-deallocation -fno-aligned-new -fno-math-errno -fno-exceptions -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -Wall -Wbitfield-enum-conversion -Wempty-body -Wformat-type-confusion -Wignored-qualifiers -Wimplicit-int-enum-cast -Woctal-prefix-extension -Wpointer-arith -Wshift-bool -Wshadow-field-in-constructor-modified -Wsign-compare -Wtautological-constant-in-range-compare -Wtype-limits -Wno-error=tautological-type-limit-compare -Wunreachable-code -Wunreachable-code-return -Wunused-but-set-parameter -Wvector-conversion -Wno-invalid-offsetof -Wclass-varargs -Wempty-init-stmt -Wfloat-overflow-conversion -Wfloat-zero-conversion -Wloop-analysis -Wno-range-loop-analysis -Wno-deprecated-anon-enum-enum-conversion -Wno-deprecated-enum-enum-conversion -Wdeprecated-literal-operator -Winvalid-utf8 -Wcomma -Wimplicit-fallthrough -Wstring-conversion -Wno-inline-new-delete -Wno-error=deprecated-declarations -Wno-error=array-bounds -Wno-error=free-nonheap-object -Wno-error=atomic-alignment -Wno-error=deprecated-builtins -Wformat -Wformat-security -Wno-psabi -Wthread-safety -Wthread-safety-pointer -Wno-error=builtin-macro-redefined -Wno-vla-cxx-extension -Wno-unknown-warning-option -Wno-character-conversion -Werror=format -Wdeprecated-this-capture -Wdeprecated-anon-enum-enum-conversion -Wdeprecated-enum-enum-conversion -fno-strict-aliasing -ffp-contract=off  -MD -MP -MF .deps/Unified_cpp_js_src_jsapi-tests17.o.pp  Unified_cpp_js_src_jsapi-tests17.cpp
+js/src/jsapi-tests/Unified_cpp_js_src_jsapi-tests2.o
+/home/jxstkxrsty/gecko9/js/cc9-clang++ -std=gnu++20 -o Unified_cpp_js_src_jsapi-tests2.o -c -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/system_wrappers -include /home/jxstkxrsty/firefox-878c1c96/config/gcc_hidden.h -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -DNDEBUG=1 -DTRIMMED=1 -DMOZ_HAS_MOZGLUE -DJS_CACHEIR_SPEW -DJS_STRUCTURED_SPEW -DEXPORT_JS_API -Dtopsrcdir=/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src/jsapi-tests -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/include -DMOZILLA_CLIENT -include /home/jxstkxrsty/gecko9/js/obj-plan9/js/src/js-confdefs.h -fno-rtti -pthread -fno-sized-deallocation -fno-aligned-new -fno-math-errno -fno-exceptions -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -Wall -Wbitfield-enum-conversion -Wempty-body -Wformat-type-confusion -Wignored-qualifiers -Wimplicit-int-enum-cast -Woctal-prefix-extension -Wpointer-arith -Wshift-bool -Wshadow-field-in-constructor-modified -Wsign-compare -Wtautological-constant-in-range-compare -Wtype-limits -Wno-error=tautological-type-limit-compare -Wunreachable-code -Wunreachable-code-return -Wunused-but-set-parameter -Wvector-conversion -Wno-invalid-offsetof -Wclass-varargs -Wempty-init-stmt -Wfloat-overflow-conversion -Wfloat-zero-conversion -Wloop-analysis -Wno-range-loop-analysis -Wno-deprecated-anon-enum-enum-conversion -Wno-deprecated-enum-enum-conversion -Wdeprecated-literal-operator -Winvalid-utf8 -Wcomma -Wimplicit-fallthrough -Wstring-conversion -Wno-inline-new-delete -Wno-error=deprecated-declarations -Wno-error=array-bounds -Wno-error=free-nonheap-object -Wno-error=atomic-alignment -Wno-error=deprecated-builtins -Wformat -Wformat-security -Wno-psabi -Wthread-safety -Wthread-safety-pointer -Wno-error=builtin-macro-redefined -Wno-vla-cxx-extension -Wno-unknown-warning-option -Wno-character-conversion -Werror=format -Wdeprecated-this-capture -Wdeprecated-anon-enum-enum-conversion -Wdeprecated-enum-enum-conversion -fno-strict-aliasing -ffp-contract=off  -MD -MP -MF .deps/Unified_cpp_js_src_jsapi-tests2.o.pp  Unified_cpp_js_src_jsapi-tests2.cpp
+js/src/jsapi-tests/Unified_cpp_js_src_jsapi-tests20.o
+/home/jxstkxrsty/gecko9/js/cc9-clang++ -std=gnu++20 -o Unified_cpp_js_src_jsapi-tests20.o -c -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/system_wrappers -include /home/jxstkxrsty/firefox-878c1c96/config/gcc_hidden.h -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -DNDEBUG=1 -DTRIMMED=1 -DMOZ_HAS_MOZGLUE -DJS_CACHEIR_SPEW -DJS_STRUCTURED_SPEW -DEXPORT_JS_API -Dtopsrcdir=/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src/jsapi-tests -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/include -DMOZILLA_CLIENT -include /home/jxstkxrsty/gecko9/js/obj-plan9/js/src/js-confdefs.h -fno-rtti -pthread -fno-sized-deallocation -fno-aligned-new -fno-math-errno -fno-exceptions -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -Wall -Wbitfield-enum-conversion -Wempty-body -Wformat-type-confusion -Wignored-qualifiers -Wimplicit-int-enum-cast -Woctal-prefix-extension -Wpointer-arith -Wshift-bool -Wshadow-field-in-constructor-modified -Wsign-compare -Wtautological-constant-in-range-compare -Wtype-limits -Wno-error=tautological-type-limit-compare -Wunreachable-code -Wunreachable-code-return -Wunused-but-set-parameter -Wvector-conversion -Wno-invalid-offsetof -Wclass-varargs -Wempty-init-stmt -Wfloat-overflow-conversion -Wfloat-zero-conversion -Wloop-analysis -Wno-range-loop-analysis -Wno-deprecated-anon-enum-enum-conversion -Wno-deprecated-enum-enum-conversion -Wdeprecated-literal-operator -Winvalid-utf8 -Wcomma -Wimplicit-fallthrough -Wstring-conversion -Wno-inline-new-delete -Wno-error=deprecated-declarations -Wno-error=array-bounds -Wno-error=free-nonheap-object -Wno-error=atomic-alignment -Wno-error=deprecated-builtins -Wformat -Wformat-security -Wno-psabi -Wthread-safety -Wthread-safety-pointer -Wno-error=builtin-macro-redefined -Wno-vla-cxx-extension -Wno-unknown-warning-option -Wno-character-conversion -Werror=format -Wdeprecated-this-capture -Wdeprecated-anon-enum-enum-conversion -Wdeprecated-enum-enum-conversion -fno-strict-aliasing -ffp-contract=off  -MD -MP -MF .deps/Unified_cpp_js_src_jsapi-tests20.o.pp  Unified_cpp_js_src_jsapi-tests20.cpp
+js/src/jsapi-tests/Unified_cpp_js_src_jsapi-tests21.o
+clang++: warning: argument unused during compilation: '-fstack-clash-protection' [-Wunused-command-line-argument]
+clang++: warning: argument unused during compilation: '-fstack-clash-protection' [-Wunused-command-line-argument]
+clang++: warning: argument unused during compilation: '-fstack-clash-protection' [-Wunused-command-line-argument]
+clang++: warning: argument unused during compilation: '-fstack-clash-protection' [-Wunused-command-line-argument]
+In file included from /home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests/Unified_cpp_js_src_jsapi-tests17.cpp:11:
+/home/jxstkxrsty/firefox-878c1c96/js/src/jsapi-tests/testPrintError.cpp:19:29: error: use of undeclared identifier 'open_memstream'
+   19 |   AutoStreamBuffer() { fp = open_memstream(&buffer, &size); }
+      |                             ^~~~~~~~~~~~~~
+/home/jxstkxrsty/gecko9/js/cc9-clang++ -std=gnu++20 -o Unified_cpp_js_src_jsapi-tests21.o -c -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/system_wrappers -include /home/jxstkxrsty/firefox-878c1c96/config/gcc_hidden.h -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -DNDEBUG=1 -DTRIMMED=1 -DMOZ_HAS_MOZGLUE -DJS_CACHEIR_SPEW -DJS_STRUCTURED_SPEW -DEXPORT_JS_API -Dtopsrcdir=/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src/jsapi-tests -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/include -DMOZILLA_CLIENT -include /home/jxstkxrsty/gecko9/js/obj-plan9/js/src/js-confdefs.h -fno-rtti -pthread -fno-sized-deallocation -fno-aligned-new -fno-math-errno -fno-exceptions -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -Wall -Wbitfield-enum-conversion -Wempty-body -Wformat-type-confusion -Wignored-qualifiers -Wimplicit-int-enum-cast -Woctal-prefix-extension -Wpointer-arith -Wshift-bool -Wshadow-field-in-constructor-modified -Wsign-compare -Wtautological-constant-in-range-compare -Wtype-limits -Wno-error=tautological-type-limit-compare -Wunreachable-code -Wunreachable-code-return -Wunused-but-set-parameter -Wvector-conversion -Wno-invalid-offsetof -Wclass-varargs -Wempty-init-stmt -Wfloat-overflow-conversion -Wfloat-zero-conversion -Wloop-analysis -Wno-range-loop-analysis -Wno-deprecated-anon-enum-enum-conversion -Wno-deprecated-enum-enum-conversion -Wdeprecated-literal-operator -Winvalid-utf8 -Wcomma -Wimplicit-fallthrough -Wstring-conversion -Wno-inline-new-delete -Wno-error=deprecated-declarations -Wno-error=array-bounds -Wno-error=free-nonheap-object -Wno-error=atomic-alignment -Wno-error=deprecated-builtins -Wformat -Wformat-security -Wno-psabi -Wthread-safety -Wthread-safety-pointer -Wno-error=builtin-macro-redefined -Wno-vla-cxx-extension -Wno-unknown-warning-option -Wno-character-conversion -Werror=format -Wdeprecated-this-capture -Wdeprecated-anon-enum-enum-conversion -Wdeprecated-enum-enum-conversion -fno-strict-aliasing -ffp-contract=off  -MD -MP -MF .deps/Unified_cpp_js_src_jsapi-tests21.o.pp  Unified_cpp_js_src_jsapi-tests21.cpp
+js/src/jsapi-tests/Unified_cpp_js_src_jsapi-tests22.o
+clang++: warning: argument unused during compilation: '-fstack-clash-protection' [-Wunused-command-line-argument]
+/home/jxstkxrsty/gecko9/js/cc9-clang++ -std=gnu++20 -o Unified_cpp_js_src_jsapi-tests22.o -c -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/system_wrappers -include /home/jxstkxrsty/firefox-878c1c96/config/gcc_hidden.h -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -DNDEBUG=1 -DTRIMMED=1 -DMOZ_HAS_MOZGLUE -DJS_CACHEIR_SPEW -DJS_STRUCTURED_SPEW -DEXPORT_JS_API -Dtopsrcdir=/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src/jsapi-tests -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests -I/home/jxstkxrsty/gecko9/js/obj-plan9/js/src -I/home/jxstkxrsty/firefox-878c1c96/js/src -I/home/jxstkxrsty/gecko9/js/obj-plan9/dist/include -DMOZILLA_CLIENT -include /home/jxstkxrsty/gecko9/js/obj-plan9/js/src/js-confdefs.h -fno-rtti -pthread -fno-sized-deallocation -fno-aligned-new -fno-math-errno -fno-exceptions -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -Wall -Wbitfield-enum-conversion -Wempty-body -Wformat-type-confusion -Wignored-qualifiers -Wimplicit-int-enum-cast -Woctal-prefix-extension -Wpointer-arith -Wshift-bool -Wshadow-field-in-constructor-modified -Wsign-compare -Wtautological-constant-in-range-compare -Wtype-limits -Wno-error=tautological-type-limit-compare -Wunreachable-code -Wunreachable-code-return -Wunused-but-set-parameter -Wvector-conversion -Wno-invalid-offsetof -Wclass-varargs -Wempty-init-stmt -Wfloat-overflow-conversion -Wfloat-zero-conversion -Wloop-analysis -Wno-range-loop-analysis -Wno-deprecated-anon-enum-enum-conversion -Wno-deprecated-enum-enum-conversion -Wdeprecated-literal-operator -Winvalid-utf8 -Wcomma -Wimplicit-fallthrough -Wstring-conversion -Wno-inline-new-delete -Wno-error=deprecated-declarations -Wno-error=array-bounds -Wno-error=free-nonheap-object -Wno-error=atomic-alignment -Wno-error=deprecated-builtins -Wformat -Wformat-security -Wno-psabi -Wthread-safety -Wthread-safety-pointer -Wno-error=builtin-macro-redefined -Wno-vla-cxx-extension -Wno-unknown-warning-option -Wno-character-conversion -Werror=format -Wdeprecated-this-capture -Wdeprecated-anon-enum-enum-conversion -Wdeprecated-enum-enum-conversion -fno-strict-aliasing -ffp-contract=off  -MD -MP -MF .deps/Unified_cpp_js_src_jsapi-tests22.o.pp  Unified_cpp_js_src_jsapi-tests22.cpp
+js/src/jsapi-tests/Unified_cpp_js_src_jsapi-tests23.o
+clang++: warning: argument unused during compilation: '-fstack-clash-protection' [-Wunused-command-line-argument]
+1 error generated.
+make[4]: *** [/home/jxstkxrsty/firefox-878c1c96/config/rules.mk:428: Unified_cpp_js_src_jsapi-tests17.o] Error 1
+make[4]: *** Waiting for unfinished jobs....
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/vm'
+make[4]: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build'
+js/src/build/libjs_static.a
+rm -f libjs_static.a
+js/src/build/libmozjs-164a1.so
+rm -f ../../../dist/bin/libmozjs-164a1.so
+/home/jxstkxrsty/gecko9/js/cc9-clang++ -std=gnu++20 -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fstack-clash-protection -fstrict-flex-arrays=1 -fno-rtti -pthread -fno-sized-deallocation -fno-aligned-new -fno-math-errno -fno-exceptions -fdiagnostics-absolute-paths -fPIC -gdwarf-4 -gsimple-template-names --start-no-unused-arguments -mllvm=-dwarf-linkage-names=Abstract --end-no-unused-arguments -O -fno-omit-frame-pointer -funwind-tables -shared -Wl,-z,defs -o ../../../dist/bin/libmozjs-164a1.so -Wl,@/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build/libmozjs-164a1_so.list   -Wl,--build-id=uuid -Wl,-z,noexecstack -Wl,-z,text -Wl,-z,relro -Wl,-z,now -Wl,-z,nocopyreloc -fuse-ld=lld -Wl,-O0 -fstack-protector-strong -fstack-clash-protection -Wl,-rpath-link,/home/jxstkxrsty/gecko9/js/obj-plan9/dist/bin ../../../build/pure_virtual/libpure_virtual.a -lm ../../../x86_64-unknown-plan9/release/libjsrust.a  -Wl,-h,libmozjs-164a1.so -lm
+/home/jxstkxrsty/.mozbuild/clang/bin/llvm-ar crs libjs_static.a @/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build/libjs_static_a.list
+ld.lld: error: undefined symbol: main
+>>> referenced by crt0.c
+>>>               crt0.o:(__cc9_run) in archive /home/jxstkxrsty/gecko9/js/../rust/cc9/build/cc9/lib/libcc9cxx.a
+make[4]: *** [/home/jxstkxrsty/firefox-878c1c96/config/rules.mk:350: ../../../dist/bin/libmozjs-164a1.so] Error 1
+make[4]: *** Waiting for unfinished jobs....
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build'
+make[3]: *** [/home/jxstkxrsty/firefox-878c1c96/config/recurse.mk:79: js/src/build/target] Error 2
+make[3]: *** Waiting for unfinished jobs....
+make[4]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/jsapi-tests'
+make[3]: *** [/home/jxstkxrsty/firefox-878c1c96/config/recurse.mk:79: js/src/jsapi-tests/target-objects] Error 2
+make[3]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9'
+make[2]: *** [/home/jxstkxrsty/firefox-878c1c96/config/recurse.mk:34: compile] Error 2
+make[2]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9'
+make[1]: *** [/home/jxstkxrsty/firefox-878c1c96/config/recurse.mk:154: compile] Error 2
+make[1]: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'
+make: *** [/home/jxstkxrsty/firefox-878c1c96/config/rules.mk:170: default] Error 2
+make: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src'

@@ -136,7 +136,14 @@ static void handle_client(int cfd, unsigned seq) {
         write_empty_response(cfd, 125);
         return;
     }
+    char *tz = read_str(cfd);
+    if (!tz) {
+        free(cwd);
+        write_empty_response(cfd, 125);
+        return;
+    }
     if (nargs == 0 && cwd[0] == 0) {
+        free(tz);
         free(cwd);
         write_empty_response(cfd, 0); /* ping */
         return;
@@ -144,6 +151,7 @@ static void handle_client(int cfd, unsigned seq) {
 
     char **argv = (char **)calloc(nargs + 2, sizeof(char *));
     if (!argv) {
+        free(tz);
         free(cwd);
         write_empty_response(cfd, 125);
         return;
@@ -160,6 +168,7 @@ static void handle_client(int cfd, unsigned seq) {
     if (!ok) {
         for (unsigned i = 1; i <= nargs; i++) free(argv[i]);
         free(argv);
+        free(tz);
         free(cwd);
         write_empty_response(cfd, 125);
         return;
@@ -174,11 +183,17 @@ static void handle_client(int cfd, unsigned seq) {
     if (pid < 0) {
         for (unsigned i = 1; i <= nargs; i++) free(argv[i]);
         free(argv);
+        free(tz);
         free(cwd);
         write_empty_response(cfd, 125);
         return;
     }
     if (pid == 0) {
+        if (tz[0]) {
+            if (setenv("TZ", tz, 1) != 0) _exit(125);
+        } else {
+            unsetenv("TZ");
+        }
         int f;
         f = open(outpath, O_WRONLY | O_CREAT | O_TRUNC, 0666);
         if (f >= 0) { dup2(f, 1); if (f != 1) close(f); }
@@ -235,6 +250,7 @@ static void handle_client(int cfd, unsigned seq) {
     if (err) free(err);
     for (unsigned i = 1; i <= nargs; i++) free(argv[i]);
     free(argv);
+    free(tz);
     free(cwd);
 }
 

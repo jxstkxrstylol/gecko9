@@ -52,6 +52,7 @@ def write_all(fd, data):
 def run_request(args, cwd, timeout=TIMEOUT):
     payload = struct.pack("<II", len(args), timeout)
     payload += pack_str(cwd)
+    payload += pack_str(os.environ.get("TZ", ""))
     for a in args:
         payload += pack_str(a)
 

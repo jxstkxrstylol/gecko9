@@ -1,0 +1,105 @@
+diff --git a/js/src/vm/DateTime.cpp b/js/src/vm/DateTime.cpp
+index 51d1d54ee7..5a1ee8b187 100644
+--- a/js/src/vm/DateTime.cpp
++++ b/js/src/vm/DateTime.cpp
+@@ -803,10 +803,100 @@ static bool ReadTimeZoneLink(std::string_view tz,
+   return result.append(timeZone.data(), timeZone.length());
+ }
+ #  endif /* defined(XP_WIN) */
++
++#  if defined(XP_PLAN9)
++static bool Plan9SystemTimeZoneId(js::TimeZoneIdentifierVector& result) {
++  // Plan 9 has no /etc/localtime symlink and its zone files are not laid out
++  // under a zoneinfo directory. The cc9 runtime exposes /env/TZ and the
++  // 9front system zone (/env/timezone) through the POSIX tzname/timezone
++  // globals, so derive an ICU zone identifier from that state.
++  tzset();
++
++  const char* stdName = tzname[0];
++  if (!stdName || !*stdName) {
++    return false;
++  }
++
++  struct ZoneMapping {
++    const char* stdName;
++    int32_t standardOffset;  // Seconds west of UTC, matching `timezone`.
++    const char* zoneId;
++  };
++  static constexpr ZoneMapping mappings[] = {
++      {"PST", 8 * 3600, "America/Los_Angeles"},
++      {"MST", 7 * 3600, "America/Denver"},
++      {"CST", 6 * 3600, "America/Chicago"},
++      {"EST", 5 * 3600, "America/New_York"},
++      {"CET", -1 * 3600, "Europe/Brussels"},
++      {"EET", -2 * 3600, "Europe/Athens"},
++      {"JST", -9 * 3600, "Asia/Tokyo"},
++      {"AEST", -10 * 3600, "Australia/Sydney"},
++      {"NZST", -12 * 3600, "Pacific/Auckland"},
++  };
++
++  int32_t offset = timezone;
++  for (const auto& mapping : mappings) {
++    if (std::strcmp(stdName, mapping.stdName) == 0 &&
++        offset == mapping.standardOffset) {
++      return result.append(mapping.zoneId, js_strlen(mapping.zoneId));
++    }
++  }
++
++  if (std::strcmp(stdName, "UTC") == 0 ||
++      (std::strcmp(stdName, "GMT") == 0 && !daylight)) {
++    return result.append("UTC", 3);
++  }
++  if (std::strcmp(stdName, "GMT") == 0 && daylight) {
++    return result.append("Europe/London", 13);
++  }
++
++  // Fall back to a fixed Etc/GMT zone when the abbreviation is unknown. This
++  // only affects ICU's default-zone identifier; local-time conversions still
++  // use the cc9 runtime's complete POSIX rules from /env/TZ or /env/timezone.
++  if (offset % 3600 == 0 && offset >= -14 * 3600 && offset <= 14 * 3600) {
++    char id[16];
++    size_t n = 0;
++    constexpr char prefix[] = "Etc/GMT";
++    std::memcpy(id, prefix, sizeof(prefix) - 1);
++    n = sizeof(prefix) - 1;
++    id[n++] = offset > 0 ? '+' : '-';
++    int32_t hours = (offset < 0 ? -offset : offset) / 3600;
++    if (hours >= 10) {
++      id[n++] = char('0' + hours / 10);
++    }
++    id[n++] = char('0' + hours % 10);
++    return result.append(id, n);
++  }
++
++  return false;
++}
++#  endif /* defined(XP_PLAN9) */
+ #endif   /* JS_HAS_INTL_API */
+ 
+ void js::DateTimeInfo::internalResyncICUDefaultTimeZone() {
+ #if JS_HAS_INTL_API
++#  if defined(XP_PLAN9)
++  {
++    // There is no /etc/localtime symlink on Plan 9; both an unset TZ and the
++    // special /etc/localtime path resolve to the /env/timezone system zone.
++    // ICU would otherwise reject the path form and fall back to its own
++    // host-zone probing, so install the system zone directly.
++    const char* tzenv = std::getenv("TZ");
++    bool useSystemZone = !tzenv || !*tzenv;
++    if (!useSystemZone) {
++      useSystemZone = TZContainsAbsolutePath(tzenv) == "/etc/localtime";
++    }
++    if (useSystemZone) {
++      TimeZoneIdentifierVector zoneId;
++      if (Plan9SystemTimeZoneId(zoneId)) {
++        auto result = mozilla::intl::TimeZone::SetDefaultTimeZone(zoneId);
++        if (result.isOk() && result.unwrap()) {
++          return;
++        }
++      }
++    }
++  }
++#  endif
+   if (const char* tzenv = std::getenv("TZ")) {
+     std::string_view tz(tzenv);
+ 

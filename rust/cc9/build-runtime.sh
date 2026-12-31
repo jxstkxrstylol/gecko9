@@ -24,7 +24,7 @@ OUT="${CC9_OUT:-$HERE/build/cc9}"
 BASE="${CC9_BASE:?set CC9_BASE to the pinned base cc9 tree}"
 CLANG="${CC9_CLANG:-clang}"
 OBJCOPY="${OBJCOPY:-objcopy}"
-RUNTIME_SOURCES=(fs net9 netcompat n9libc poll printf pthread shm9 stdio signal_compat)
+RUNTIME_SOURCES=(fs net9 netcompat n9libc time9 poll printf pthread shm9 stdio signal_compat)
 
 echo "== verify pinned runtime source =="
 (cd "$HERE" && sha256sum -c --quiet SOURCE.sha256)
@@ -65,16 +65,26 @@ for name in "${RUNTIME_SOURCES[@]}"; do
   "$CLANG" "${CFLAGS[@]}" -c "$SRC/$name.c" -o "$OUT/obj/$name.o"
 done
 
-echo "== export cc9_register_child from pinned posix_llvm.o =="
+echo "== export cc9_register_child and rename timezone stubs in pinned posix_llvm.o =="
 # The base posix_llvm.o already implements child registration for fork() in
 # its file-local cc9_reap_forked(pid). Rust std's Plan 9 spawn path performs a
 # raw rfork and calls it as cc9_register_child(pid) to register the child with
 # the same per-parent reaper. Export that existing routine under its external
-# name without changing any instruction bytes.
+# name without changing any instruction bytes. The base timezone symbols are
+# UTC stubs; rename them out of the way so runtime/time9.c owns the POSIX
+# names linked by hosted code.
 ar p "$BASE/lib/libcc9cxx.a" posix_llvm.o > "$OUT/obj/posix_llvm.base.o"
 "$OBJCOPY" \
   --redefine-sym cc9_reap_forked=cc9_register_child \
   --globalize-symbol=cc9_register_child \
+  --redefine-sym tzset=cc9_base_tzset \
+  --redefine-sym localtime=cc9_base_localtime \
+  --redefine-sym localtime_r=cc9_base_localtime_r \
+  --redefine-sym mktime=cc9_base_mktime \
+  --redefine-sym timegm=cc9_base_timegm \
+  --redefine-sym tzname=cc9_base_tzname \
+  --redefine-sym timezone=cc9_base_timezone \
+  --redefine-sym daylight=cc9_base_daylight \
   "$OUT/obj/posix_llvm.base.o" "$OUT/obj/posix_llvm.o"
 nm -g --defined-only "$OUT/obj/posix_llvm.o" | grep ' T cc9_register_child$' >/dev/null || {
   echo "posix_llvm.o does not export cc9_register_child" >&2
@@ -93,7 +103,7 @@ echo "== replace runtime members in libcc9cxx.a =="
   cd "$OUT/lib"
   ar rcsD libcc9cxx.a \
     "$OUT/obj/fs.o" "$OUT/obj/net9.o" "$OUT/obj/netcompat.o" \
-    "$OUT/obj/n9libc.o" "$OUT/obj/poll.o" "$OUT/obj/printf.o" \
+    "$OUT/obj/n9libc.o" "$OUT/obj/time9.o" "$OUT/obj/poll.o" "$OUT/obj/printf.o" \
     "$OUT/obj/pthread.o" "$OUT/obj/shm9.o" "$OUT/obj/stdio.o" \
     "$OUT/obj/signal_compat.o" "$OUT/obj/posix_llvm.o"
 )
