@@ -457,6 +457,27 @@ static void thread_teardown(n9_thread *t){
 	{ unsigned long *rz = (unsigned long *)t->stkbase;
 	  if(rz[-1]!=STK_CANARY || rz[-2]!=STK_CANARY || rz[-3]!=STK_CANARY)
 		cc9_stack_overflow_abort(t); }
+	/* Drop this thread's emutls/TSD arrays and return its small-block cache to
+	 * the shared heap BEFORE marking it dead/publishing exit, so a joiner or a
+	 * recycled slot can never race with the teardown. Free the arrays while the
+	 * thread's slot is still live so free() accounts and caches normally. */
+	{
+		int s = th_slot();
+		if(s >= 0){
+			void **etls = 0, **tsd = 0;
+			n9_semacquire(&th_lock,1);
+			etls = th_tab[s].etls; th_tab[s].etls = 0; th_tab[s].etls_n = 0;
+			tsd = th_tab[s].tsd; th_tab[s].tsd = 0;
+			n9_semrelease(&th_lock,1);
+			if(etls) free(etls);
+			if(tsd) free(tsd);
+			void *mc = 0;
+			n9_semacquire(&th_lock,1);
+			mc = th_tab[s].mcache; th_tab[s].mcache = 0;
+			n9_semrelease(&th_lock,1);
+			if(mc){ extern void cc9_mcache_release(void *); cc9_mcache_release(mc); }
+		}
+	}
 	t->done = 1;
 	{ unsigned long mypid = t->pid;
 	  n9_semacquire(&th_lock,1);
@@ -473,34 +494,38 @@ static void thread_teardown(n9_thread *t){
 
 static void trampoline(void *p){
 	n9_thread *t = (n9_thread *)p;
-	cc9_fpmask();   /* this rfork child has fresh FP state — mask FP exceptions */
-	{ extern void cc9_prof_arm(void); cc9_prof_arm(); }   /* CC9_PROF: alarms are per-proc, and a cc9 thread IS a proc */
-	/* Register (tid, t, stack-range) BEFORE releasing the handoff the creator
-	 * waits on, so by the time pthread_create returns the thread is findable AND
-	 * cur_pid() resolves this thread — both before start() runs. The scalar range
-	 * + used-set-last ordering is what makes the lock-free cur_pid scan safe. */
+	/* Register (tid, t, stack-range) FIRST, before anything that could allocate
+	 * or read per-thread state, so malloc/free can never fall back to main_mc.
+	 * pthread_create checks for a free slot under create_lock before rfork, so a
+	 * slot must be available here. The scalar range + used-set-last ordering is
+	 * what makes the lock-free cur_pid scan safe. */
 	unsigned long lo = t->stkbase, hi = lo + t->stksize;
 	n9_semacquire(&th_lock,1);
+	int slot = -1;
 	for(int i=0;i<MAXTH;i++) if(!th_tab[i].used){
+		slot = i;
 		th_tab[i].pid=t->pid; th_tab[i].t=t; th_tab[i].stklo=lo; th_tab[i].stkhi=hi; th_tab[i].errno_v=0; th_tab[i].dead=0;
-		((unsigned long *)lo)[-4] = (unsigned long)i;   /* TL1 stash: %rsp&~(al-1) finds this (read by self only) */
-		/* Slots are recycled after join: drop the previous owner's emutls and TSD
-		 * arrays or this thread would inherit ITS thread_locals / key values. (The
-		 * emutls objects it pointed at leak, as they always have — no destructor
-		 * rounds here; TSD values already went through run_thread_keys at exit.) */
-		if(th_tab[i].etls) free(th_tab[i].etls);
+		/* thread_teardown already released the previous owner's emutls/TSD arrays
+		 * and small-block cache before allowing this slot to be reaped. Reset the
+		 * fields defensively; freeing here would run before this thread is
+		 * registered, making free()/mc_get() target the main thread's cache. */
 		th_tab[i].etls=0; th_tab[i].etls_n=0;
-		/* hand the dead thread's cached small blocks back to the heap, else they
-		 * sit stranded in a bin nobody owns */
-		if(th_tab[i].mcache){ extern void cc9_mcache_release(void *); cc9_mcache_release(th_tab[i].mcache); }
 		th_tab[i].mcache=0;
-		if(th_tab[i].tsd) free(th_tab[i].tsd);
 		th_tab[i].tsd=0;
+		((unsigned long *)lo)[-4] = (unsigned long)i;   /* TL1 stash: %rsp&~(al-1) finds this (read by self only) */
 		if(i >= th_hi) th_hi = i+1;        /* publish before used: bounds the %rsp scans */
 		__asm__ volatile("":::"memory");   /* release: publish range before used (pairs w/ cur_pid) */
 		th_tab[i].used=1; break;
 	}
 	n9_semrelease(&th_lock,1);
+	if(slot < 0){
+		/* Should be impossible because pthread_create checks capacity while
+		 * holding create_lock; fail loudly rather than run on main_mc. */
+		cc9_abort_process("cc9: pthread slot table full\n");
+		return;
+	}
+	cc9_fpmask();   /* this rfork child has fresh FP state — mask FP exceptions */
+	{ extern void cc9_prof_arm(void); cc9_prof_arm(); }   /* CC9_PROF: alarms are per-proc, and a cc9 thread IS a proc */
 	n9_semrelease(&handoff_sem, 1);   /* signal the rfork globals are consumed + registered */
 	/* via a C++ shim that turns an escaped exception into std::terminate (cc9's
 	 * unwinder can't unwind off the top of this C trampoline) — [thread.constr]. */
@@ -567,6 +592,21 @@ int pthread_create(pthread_t *th, const pthread_attr_t *attr, void *(*start)(voi
 	t->stack=stk; t->stkbase=base; t->stksize=ss;
 	void *top = (void *)((base + ss) & ~15UL);
 	n9_semacquire(&create_lock, 1);
+	/* create_lock serializes rfork/handoff, so every earlier creator's child has
+	 * already registered under th_lock by the time we hold it. Refuse to spawn if
+	 * the slot table is full; otherwise the trampoline would have no slot and
+	 * would be unable to use its own allocator cache. */
+	{
+		int have_slot = 0;
+		n9_semacquire(&th_lock,1);
+		for(int i=0;i<MAXTH;i++) if(!th_tab[i].used){ have_slot=1; break; }
+		n9_semrelease(&th_lock,1);
+		if(!have_slot){
+			n9_semrelease(&create_lock,1);
+			free(stk); free(t);
+			return 11;   /* EAGAIN */
+		}
+	}
 	/* Monotonic probe bounds for th_slot, serialized by create_lock so a racing
 	 * pair of creates can't lose an update. Published before the child exists,
 	 * so its own th_slot always sees a floor<=base and a maxal>=al. */

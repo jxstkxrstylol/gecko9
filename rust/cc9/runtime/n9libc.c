@@ -1,5 +1,6 @@
 typedef unsigned long size_t;
 extern void n9_exits(const char*);
+extern int *__n9_errno(void);
 static char *utoa_(unsigned long long v, char *p, int base);  /* defined below */
 double strtod(const char*, char**); float strtof(const char*, char**); long double strtold(const char*, char**);
 long strtol(const char*, char**, int); unsigned long strtoul(const char*, char**, int);
@@ -102,9 +103,11 @@ static void cc9_mem_limit_init(void){
 				if(i < n && (buf[i] == 'k' || buf[i] == 'K' ||
 				             buf[i] == 'm' || buf[i] == 'M' ||
 				             buf[i] == 'g' || buf[i] == 'G')){
-					suffix = buf[i];
+					suffix = buf[i++];
 				}
-				if(digits && !overflow){
+				while(i < n && (buf[i] == ' ' || buf[i] == '\t' ||
+				                buf[i] == '\n' || buf[i] == '\r')) i++;
+				if(digits && !overflow && i == n){
 					unsigned long long mult = 1;
 					if(suffix == 'k' || suffix == 'K') mult = 1024ULL;
 					else if(suffix == 'm' || suffix == 'M') mult = 1024ULL * 1024;
@@ -123,6 +126,14 @@ static void cc9_mem_limit_init(void){
 			/* another thread is reading /env; no allocation occurs there */
 		}
 	}
+}
+
+unsigned long long cc9_mem_active_bytes(void){
+	return __atomic_load_n(&cc9_active_bytes, __ATOMIC_RELAXED);
+}
+unsigned long long cc9_mem_limit_bytes(void){
+	cc9_mem_limit_init();
+	return __atomic_load_n(&cc9_max_bytes, __ATOMIC_RELAXED);
 }
 
 static int cc9_charge(size_t bytes){
@@ -359,7 +370,8 @@ static void *g_class[MC_CLASSES];
  * base.js) O(n^2) — free_u alone was 26% of a profile. ponytail: power-of-2
  * rounding wastes up to 2x per large block; refine to finer sub-classes only if a
  * memory profile shows it hurts (the blocks are reused, so churn stays bounded). */
-static void *g_big[64];
+#define BIG_MAXK 48                 /* g_big is consulted for k in [12, BIG_MAXK) */
+static void *g_big[BIG_MAXK];
 /* Weak: a thread-free program never links pthread.o, and then everything is
  * "main" and uses main_mc. Returns this thread's cache slot, or 0 for main. */
 extern void **cc9_thread_mcache(void) __attribute__((weak));
@@ -370,8 +382,10 @@ static mcache *mc_get(void){
 	void **slot = cc9_thread_mcache();
 	if(!slot) return &main_mc;                  /* main thread: sole user, no race */
 	if(!*slot){
+		size_t bytes = cc9_predict_block_bytes(sizeof(mcache));
+		if(!bytes || !cc9_charge(bytes)) return 0; /* OOM: fall back to the heap */
 		mlock(); void *m = malloc_u(sizeof(mcache)); munlock();
-		if(!m) return 0;                        /* OOM: caller falls back to the heap */
+		if(!m){ cc9_uncharge(bytes); return 0; }
 		char *z = m; for(size_t i = 0; i < sizeof(mcache); i++) z[i] = 0;
 		*slot = m;
 	}
@@ -383,11 +397,18 @@ static mcache *mc_get(void){
 void cc9_mcache_release(void *p){
 	mcache *mc = p;
 	if(!mc) return;
+	size_t mcbytes = cc9_predict_block_bytes(sizeof(mcache));
 	mlock();
 	for(int c = 0; c < MC_CLASSES; c++)
-		for(void *b = mc->head[c]; b; ){ void *nx = *(void **)b; free_u(b); b = nx; }
+		for(void *b = mc->head[c]; b; ){
+			void *nx = *(void **)b;
+			*(void **)b = g_class[c];
+			g_class[c] = b;
+			b = nx;
+		}
 	free_u(mc);
 	munlock();
+	if(mcbytes) cc9_uncharge(mcbytes);
 }
 
 /* Allocate without charging the memory ceiling; caller owns accounting. */
@@ -398,34 +419,33 @@ static void *malloc_core(size_t n){
 	 * any EMPTY file died with "Failure to allocate buffer" — which is what
 	 * telescope's <CR> hit on a fresh (0-byte) telescope_history. */
 	if(n == 0) n = 1;
-	if(n && n <= MC_MAX){
+	if(n <= MC_MAX){
+		int c = (int)((n + 15) >> 4) - 1;   /* 1..2048 -> 0..127 */
 		mcache *mc = mc_get();
 		if(mc){
-			int c = (int)((n + 15) >> 4) - 1;   /* 1..512 -> 0..31 */
 			void *p = mc->head[c];
 			if(p){                              /* hit: no lock, no K&R scan */
 				mc->head[c] = *(void **)p;
 				mc->n[c]--;
 				return p;
 			}
-			/* Per-thread miss: reuse a block from the GLOBAL per-class list (O(1)
-			 * under the lock) before falling to the O(n) K&R malloc_u. Those blocks
-			 * are already class-sized, so their header maps back on free. */
-			mlock();
-			p = g_class[c];
-			if(p){ g_class[c] = *(void **)p; munlock(); return p; }
-			Header *h = bump_alloc((size_t)c + 2); /* fresh carve, O(1) bump */
-			if(h){ munlock(); return (void *)(h + 1); }
-			p = malloc_u((size_t)(c + 1) << 4); /* bump OOM: fall back to K&R */
-			munlock();
-			return p;
 		}
+		/* Cache miss, or the per-thread cache metadata could not be allocated:
+		 * always serve the exact class block size predicted for accounting. */
+		mlock();
+		void *p = g_class[c];
+		if(p){ g_class[c] = *(void **)p; munlock(); return p; }
+		Header *h = bump_alloc((size_t)c + 2); /* fresh carve, O(1) bump */
+		if(h){ munlock(); return (void *)(h + 1); }
+		p = malloc_u((size_t)(c + 1) << 4); /* bump OOM: fall back to K&R */
+		munlock();
+		return p;
 	}
 	/* Large path (n > MC_MAX): round up to a power of 2 and serve O(1) from the
 	 * per-class list or the bump region; only fall to K&R malloc_u for huge blocks
 	 * that don't fit a bump chunk. */
 	int k = 64 - __builtin_clzll((unsigned long long)(n - 1)); /* ceil(log2 n), n>MC_MAX>=1 */
-	if(k >= 48){ mlock(); void *r=malloc_u(n); munlock(); return r; } /* absurd: K&R */
+	if(k >= BIG_MAXK){ mlock(); void *r=malloc_u(n); munlock(); return r; } /* absurd: K&R */
 	size_t sz = (size_t)1 << k;
 	mlock();
 	void *gb = g_big[k];
@@ -440,9 +460,9 @@ void *malloc(size_t n){
 	{ char probe; if (cc9_probe_armed && (unsigned long)&probe < (unsigned long)__cc9_main_stack + (unsigned long)CC9_STACK_BYTES - 64UL*1024*1024) cc9_dump_chain_malloc(); }
 #endif
 	size_t bytes = cc9_predict_block_bytes(n);
-	if(bytes == 0 || !cc9_charge(bytes)) return 0;
+	if(bytes == 0 || !cc9_charge(bytes)){ *__n9_errno() = 12; return 0; }
 	void *p = malloc_core(n);
-	if(!p) cc9_uncharge(bytes);
+	if(!p){ cc9_uncharge(bytes); *__n9_errno() = 12; }
 	return p;
 }
 
@@ -467,12 +487,16 @@ static void free_core(void *p){
 			return;
 		}
 		/* Large power-of-2 block (from the big path above): return O(1) to its
-		 * per-class list instead of the O(n) K&R free_u. */
+		 * per-class list instead of the O(n) K&R free_u. Blocks from the huge
+		 * (k >= BIG_MAXK) K&R path are never served from g_big, so return them
+		 * straight to free_u even if their payload happens to be a power of 2. */
 		size_t bytes = (nu - 1) * sizeof(Header);
 		if(bytes > MC_MAX && (bytes & (bytes - 1)) == 0){
 			int k = __builtin_ctzll((unsigned long long)bytes);
-			mlock(); *(void **)p = g_big[k]; g_big[k] = p; munlock();
-			return;
+			if(k < BIG_MAXK){
+				mlock(); *(void **)p = g_big[k]; g_big[k] = p; munlock();
+				return;
+			}
 		}
 	}
 	mlock(); free_u(p); munlock(); }
@@ -512,22 +536,35 @@ size_t malloc_usable_size(void *ap){
  * alignments are free; larger ones over-allocate and align, recording the base
  * + sentinel so plain free() reclaims it (see free above). */
 void *aligned_alloc(size_t al, size_t size){
-	if(al <= 16) return malloc(size);
-	if(al & (al - 1)) return 0;                    /* alignment must be a power of two */
-	if(size > (size_t)-1 - al - 16) return 0;      /* size+al+16 overflow guard */
-	char *base = malloc(size + al + 16);
-	if(!base) return 0;
+	if(al == 0 || (al & (al - 1))){       /* alignment must be a nonzero power of two */
+		*__n9_errno() = 22;               /* EINVAL */
+		return 0;
+	}
+	if(al <= 16) return malloc(size);     /* malloc is already 16-byte aligned */
+	if(size > (size_t)-1 - al){ *__n9_errno() = 12; return 0; }
+	size_t total = size + al;
+	if(total > (size_t)-1 - 16){ *__n9_errno() = 12; return 0; }
+	total += 16;
+	char *base = malloc(total);
+	if(!base) return 0;                   /* malloc already set ENOMEM */
 	unsigned long a = ((unsigned long)base + 16 + al - 1) & ~(al - 1);
 	*(void**)(a - 16) = base;
 	((unsigned long*)a)[-1] = CC9_ALIGN_MAGIC;
 	return (void*)a;
 }
 int posix_memalign(void **out, size_t al, size_t size){
-	void *p = aligned_alloc(al < 16 ? 16 : al, size);
-	if(!p) return 12 /*ENOMEM*/; *out = p; return 0;
+	/* POSIX: alignment must be a power of two and a multiple of sizeof(void *);
+	 * *out must remain untouched on error and errno must not be modified. */
+	if(!out || al < sizeof(void *) || (al & (al - 1))) return 22; /* EINVAL */
+	int saved_errno = *__n9_errno();
+	void *p = aligned_alloc(al, size);
+	*__n9_errno() = saved_errno;
+	if(!p) return 12 /*ENOMEM*/;
+	*out = p;
+	return 0;
 }
 void *calloc(size_t a,size_t b){
-	if(a && b > (size_t)-1 / a) return 0;            /* multiply-overflow guard */
+	if(a && b > (size_t)-1 / a){ *__n9_errno() = 12; return 0; } /* multiply-overflow guard */
 	size_t n=a*b; char*p=malloc(n); if(p) for(size_t i=0;i<n;i++)p[i]=0; return p;
 }
 void *memcpy(void *, const void *, size_t);   /* defined below; forward-declared for realloc */
@@ -545,15 +582,16 @@ void *realloc(void*old,size_t n){
 	if(n <= oldsz) return old;               /* existing block already fits */
 
 	size_t newblock = cc9_predict_block_bytes(n);
-	if(newblock == 0) return 0;
+	if(newblock == 0){ *__n9_errno() = 12; return 0; }
 	size_t extra = 0;
 	if(newblock > oldblock){
 		extra = newblock - oldblock;
-		if(!cc9_charge(extra)) return 0;     /* old block stays valid */
+		if(!cc9_charge(extra)){ *__n9_errno() = 12; return 0; } /* old block stays valid */
 	}
 	void *np = malloc_core(n);
 	if(!np){
 		if(extra) cc9_uncharge(extra);
+		*__n9_errno() = 12;
 		return 0;
 	}
 	/* Replace old accounting with the new block without transiently charging
@@ -565,6 +603,19 @@ void *realloc(void*old,size_t n){
 	free_core(old);
 	return np;
 }
+/* The pinned posix_llvm.o mmap shim allocates len+1 bytes with malloc, so
+ * len == SIZE_MAX wraps to malloc(0) and returns a tiny "successful" mapping.
+ * Wrap it to reject that overflow. Valid mappings still use the pinned base
+ * implementation and its malloc/free accounting. */
+extern void *cc9_base_mmap(void *, size_t, int, int, int, long);
+void *mmap(void *addr, size_t len, int prot, int flags, int fd, long off){
+	if(len == (size_t)-1){
+		*__n9_errno() = 12; /* ENOMEM */
+		return (void *)-1;
+	}
+	return cc9_base_mmap(addr, len, prot, flags, fd, off);
+}
+
 /* abort(): raise SIGABRT first so a user-installed handler runs (POSIX), then
  * terminate. raise() (below) invokes n9_sigtab[SIGABRT] if set. */
 extern int raise(int);

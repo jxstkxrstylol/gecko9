@@ -77,6 +77,7 @@ ar p "$BASE/lib/libcc9cxx.a" posix_llvm.o > "$OUT/obj/posix_llvm.base.o"
 "$OBJCOPY" \
   --redefine-sym cc9_reap_forked=cc9_register_child \
   --globalize-symbol=cc9_register_child \
+  --redefine-sym mmap=cc9_base_mmap \
   --redefine-sym tzset=cc9_base_tzset \
   --redefine-sym localtime=cc9_base_localtime \
   --redefine-sym localtime_r=cc9_base_localtime_r \
