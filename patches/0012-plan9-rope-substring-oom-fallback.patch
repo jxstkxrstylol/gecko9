@@ -1,0 +1,110 @@
+diff --git a/js/src/builtin/String.cpp b/js/src/builtin/String.cpp
+index 2d7376d91e..e01122c316 100644
+--- a/js/src/builtin/String.cpp
++++ b/js/src/builtin/String.cpp
+@@ -592,6 +592,80 @@ static JSLinearString* SubstringInlineString(JSContext* cx,
+   return NewInlineString<CanGC>(cx, chars, length);
+ }
+ 
++// Build a substring of a rope without flattening it. This is a low-memory
++// fallback for when flattening the rope for a dependent string fails.
++static JSString* SubstringRopeFallback(JSContext* cx, JSString* strArg,
++                                       uint32_t begin, uint32_t len,
++                                       unsigned splitDepth) {
++  MOZ_ASSERT(len > 0);
++  RootedString cur(cx, strArg);
++  for (;;) {
++    if (begin == 0 && len == cur->length()) {
++      return cur;
++    }
++    if (!cur->isRope()) {
++      return NewDependentString(cx, cur, begin, len);
++    }
++    JSRope* rope = &cur->asRope();
++    uint32_t leftLen = rope->leftChild()->length();
++    if (begin + len <= leftLen) {
++      cur = rope->leftChild();
++      continue;
++    }
++    if (begin >= leftLen) {
++      begin -= leftLen;
++      cur = rope->rightChild();
++      continue;
++    }
++    break;
++  }
++
++  // The substring spans both children of a rope node. Recursively take the
++  // matching pieces and concatenate them as a new rope. Bound split recursion
++  // to avoid unbounded C++ stack use on adversarial rope shapes.
++  if (splitDepth >= 64) {
++    ReportOutOfMemory(cx);
++    return nullptr;
++  }
++  JSRope* rope = &cur->asRope();
++  uint32_t leftLen = rope->leftChild()->length();
++  uint32_t lhsLen = leftLen - begin;
++  uint32_t rhsLen = len - lhsLen;
++  RootedString left(cx, rope->leftChild());
++  RootedString right(cx, rope->rightChild());
++  RootedString lhs(
++      cx, SubstringRopeFallback(cx, left, begin, lhsLen, splitDepth + 1));
++  if (!lhs) {
++    return nullptr;
++  }
++  RootedString rhs(
++      cx, SubstringRopeFallback(cx, right, 0, rhsLen, splitDepth + 1));
++  if (!rhs) {
++    return nullptr;
++  }
++  return ConcatStrings<CanGC>(cx, lhs, rhs);
++}
++
++// Prefer the normal dependent-string representation (flattening a rope base).
++// If that fails due to OOM, recover and preserve the substring as a rope
++// instead, so operations that do not require contiguous characters can still
++// run within the available memory.
++static JSString* NewSubstringString(JSContext* cx, JSString* strArg,
++                                    uint32_t begin, uint32_t len) {
++  RootedString str(cx, strArg);
++  if (!str->isRope()) {
++    return NewDependentString(cx, str, begin, len);
++  }
++  if (JSLinearString* linear = NewDependentString(cx, str, begin, len)) {
++    return linear;
++  }
++  if (!cx->isThrowingOutOfMemory()) {
++    return nullptr;
++  }
++  cx->recoverFromOutOfMemory();
++  return SubstringRopeFallback(cx, str, begin, len, 0);
++}
++
+ JSString* js::SubstringKernel(JSContext* cx, HandleString str, int32_t beginInt,
+                               int32_t lengthInt) {
+   MOZ_ASSERT(0 <= beginInt);
+@@ -622,13 +696,13 @@ JSString* js::SubstringKernel(JSContext* cx, HandleString str, int32_t beginInt,
+ 
+     if (begin + len <= rope->leftChild()->length()) {
+       // Substring is fully contained within the rope's left child.
+-      return NewDependentString(cx, rope->leftChild(), begin, len);
++      return NewSubstringString(cx, rope->leftChild(), begin, len);
+     }
+ 
+     if (begin >= rope->leftChild()->length()) {
+       // Substring is fully contained within the rope's right child.
+       begin -= rope->leftChild()->length();
+-      return NewDependentString(cx, rope->rightChild(), begin, len);
++      return NewSubstringString(cx, rope->rightChild(), begin, len);
+     }
+ 
+     // The substring spans both children. Avoid flattening the rope if the
+@@ -661,7 +735,7 @@ JSString* js::SubstringKernel(JSContext* cx, HandleString str, int32_t beginInt,
+     }
+   }
+ 
+-  return NewDependentString(cx, str, begin, len);
++  return NewSubstringString(cx, str, begin, len);
+ }
+ 
+ /**

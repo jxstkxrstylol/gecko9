@@ -1,0 +1,5 @@
+make: Entering directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build'
+js/src/build/libjs_static.a
+rm -f libjs_static.a
+/home/jxstkxrsty/.mozbuild/clang/bin/llvm-ar crs libjs_static.a @/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build/libjs_static_a.list
+make: Leaving directory '/home/jxstkxrsty/gecko9/js/obj-plan9/js/src/build'

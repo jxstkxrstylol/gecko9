@@ -47,6 +47,114 @@ static Header *kr_freep = 0;
  * there is no collision. */
 #define CC9_ALIGN_MAGIC 0xA11C9EDA11C9EDUL
 
+/* Active-allocation memory ceiling.
+ *
+ * The 9front kernel kills a process that exhausts physical memory instead of
+ * failing an allocation, which takes SpiderMonkey down before its normal
+ * "out of memory" exception path can run. Track live heap bytes in an atomic
+ * counter and fail allocations that would exceed a ceiling, so malloc() and
+ * posix_memalign() return NULL/ENOMEM normally. Freed blocks (including
+ * aligned allocations, realloc'd blocks, and mmap/munmap shims built on
+ * malloc/free) subtract the same block size they added.
+ *
+ * The ceiling is read once from /env/GECKO9_MAX_MEM as bytes with an optional
+ * K/M/G suffix; "0" disables the limit. If unset or invalid it defaults to
+ * 384 MiB, safely below the 9front target's user memory. Raw syscalls are used
+ * so initialization is safe from the first malloc() before libc setup.
+ *
+ * The counter tracks allocator block bytes (including headers and alignment
+ * padding), not just requested sizes, because that is what actually consumes
+ * the process heap. */
+#define CC9_DEFAULT_MAX_MEM (384ULL * 1024 * 1024)
+#define CC9_MEM_UNLIMITED (~0ULL)
+
+extern long n9_open(const char *, int);
+extern long n9_pread(int, void *, long, long long);
+extern long n9_close(int);
+
+static unsigned long long cc9_active_bytes;
+static unsigned long long cc9_max_bytes;
+static int cc9_max_state; /* 0 = uninitialized, 1 = initializing, 2 = ready */
+
+static void cc9_mem_limit_init(void){
+	if(__atomic_load_n(&cc9_max_state, __ATOMIC_ACQUIRE) == 2) return;
+	if(__sync_bool_compare_and_swap(&cc9_max_state, 0, 1)){
+		unsigned long long limit = CC9_DEFAULT_MAX_MEM;
+		char buf[64];
+		long fd = n9_open("/env/GECKO9_MAX_MEM", 0);
+		if(fd >= 0){
+			long n = n9_pread((int)fd, buf, sizeof buf - 1, -1);
+			n9_close((int)fd);
+			if(n > 0){
+				long i = 0;
+				while(i < n && (buf[i] == ' ' || buf[i] == '\t' ||
+				                buf[i] == '\n' || buf[i] == '\r')) i++;
+				unsigned long long v = 0;
+				int digits = 0, overflow = 0;
+				while(i < n && buf[i] >= '0' && buf[i] <= '9'){
+					unsigned d = (unsigned)(buf[i] - '0');
+					if(v > (~0ULL - d) / 10) overflow = 1;
+					else v = v * 10 + d;
+					digits = 1;
+					i++;
+				}
+				char suffix = 0;
+				if(i < n && (buf[i] == 'k' || buf[i] == 'K' ||
+				             buf[i] == 'm' || buf[i] == 'M' ||
+				             buf[i] == 'g' || buf[i] == 'G')){
+					suffix = buf[i];
+				}
+				if(digits && !overflow){
+					unsigned long long mult = 1;
+					if(suffix == 'k' || suffix == 'K') mult = 1024ULL;
+					else if(suffix == 'm' || suffix == 'M') mult = 1024ULL * 1024;
+					else if(suffix == 'g' || suffix == 'G') mult = 1024ULL * 1024 * 1024;
+					if(v <= ~0ULL / mult){
+						v *= mult;
+						limit = (v == 0) ? CC9_MEM_UNLIMITED : v;
+					}
+				}
+			}
+		}
+		__atomic_store_n(&cc9_max_bytes, limit, __ATOMIC_RELAXED);
+		__atomic_store_n(&cc9_max_state, 2, __ATOMIC_RELEASE);
+	}else{
+		while(__atomic_load_n(&cc9_max_state, __ATOMIC_ACQUIRE) != 2){
+			/* another thread is reading /env; no allocation occurs there */
+		}
+	}
+}
+
+static int cc9_charge(size_t bytes){
+	cc9_mem_limit_init();
+	unsigned long long limit = __atomic_load_n(&cc9_max_bytes, __ATOMIC_RELAXED);
+	if(limit == CC9_MEM_UNLIMITED){
+		__atomic_add_fetch(&cc9_active_bytes, (unsigned long long)bytes,
+		                   __ATOMIC_RELAXED);
+		return 1;
+	}
+	if((unsigned long long)bytes > limit) return 0;
+	unsigned long long cur = __atomic_load_n(&cc9_active_bytes, __ATOMIC_RELAXED);
+	for(;;){
+		if(cur > limit - (unsigned long long)bytes) return 0;
+		if(__atomic_compare_exchange_n(&cc9_active_bytes, &cur,
+		                              cur + (unsigned long long)bytes, 0,
+		                              __ATOMIC_RELAXED, __ATOMIC_RELAXED))
+			return 1;
+	}
+}
+
+static void cc9_uncharge(size_t bytes){
+	__atomic_sub_fetch(&cc9_active_bytes, (unsigned long long)bytes,
+	                   __ATOMIC_RELAXED);
+}
+
+static size_t cc9_block_bytes(Header *h){
+	return h->s.size * sizeof(Header);
+}
+
+
+
 static void free_u(void *ap){
 	if(!ap) return;
 	if(((unsigned long*)ap)[-1] == CC9_ALIGN_MAGIC) ap = *(void**)((char*)ap - 16);
@@ -206,6 +314,34 @@ void *cc9_sbrk(long incr){
 #define MC_MAX     2048              /* largest request served from the cache */
 #define MC_CLASSES 128               /* 16,32,..,2048 (16-byte granularity) */
 #define MC_CAP     32                /* blocks kept per THREAD cache before overflow to g_class */
+
+/* Block size (including the Header) that malloc() will use for request n.
+ * Must match malloc_core()'s size classes exactly: the ceiling is charged
+ * before the allocation is taken, and realloc() charges only the delta. */
+static size_t cc9_predict_block_bytes(size_t n){
+	if(n == 0) n = 1;
+	if(n <= MC_MAX){
+		int c = (int)((n + 15) >> 4) - 1;
+		return ((size_t)c + 2) * sizeof(Header);
+	}
+	int k = 64 - __builtin_clzll((unsigned long long)(n - 1));
+	if(k >= 48){
+		if(n > (size_t)-1 - 2 * sizeof(Header)) return 0;
+		size_t nunits = (n + sizeof(Header) - 1) / sizeof(Header) + 1;
+		return nunits * sizeof(Header);
+	}
+	return ((size_t)1 << k) + sizeof(Header);
+}
+
+/* Actual block size including the Header, recovering the underlying base for
+ * an aligned_alloc pointer. */
+static size_t cc9_ptr_block_bytes(void *p, void **base_out){
+	char *base = (char *)p;
+	if(((unsigned long *)p)[-1] == CC9_ALIGN_MAGIC)
+		base = *(char **)((char *)p - 16);
+	if(base_out) *base_out = base;
+	return cc9_block_bytes((Header *)base - 1);
+}
 typedef struct { void *head[MC_CLASSES]; int n[MC_CLASSES]; } mcache;
 /* Global per-class overflow free lists (LIFO, O(1) push/pop under malloc_lock).
  * When a thread's bounded cache (MC_CAP) overflows, blocks go here instead of the
@@ -254,10 +390,8 @@ void cc9_mcache_release(void *p){
 	munlock();
 }
 
-void *malloc(size_t n){
-#ifdef CC9_RECURSE_PROBE
-	{ char probe; if (cc9_probe_armed && (unsigned long)&probe < (unsigned long)__cc9_main_stack + (unsigned long)CC9_STACK_BYTES - 64UL*1024*1024) cc9_dump_chain_malloc(); }
-#endif
+/* Allocate without charging the memory ceiling; caller owns accounting. */
+static void *malloc_core(size_t n){
 	/* malloc(0) hands back a unique 1-byte block, not NULL. C leaves the choice
 	 * open, but every mainstream libc returns non-NULL and real code reads a
 	 * NULL as out-of-memory: luv's fs_read allocates stat.size bytes, so reading
@@ -300,10 +434,20 @@ void *malloc(size_t n){
 	if(bh){ munlock(); return (void *)(bh + 1); }
 	void *r = malloc_u(sz);                              /* huge: K&R fallback */
 	munlock(); return r; }
-void free(void *p){
+
+void *malloc(size_t n){
 #ifdef CC9_RECURSE_PROBE
 	{ char probe; if (cc9_probe_armed && (unsigned long)&probe < (unsigned long)__cc9_main_stack + (unsigned long)CC9_STACK_BYTES - 64UL*1024*1024) cc9_dump_chain_malloc(); }
 #endif
+	size_t bytes = cc9_predict_block_bytes(n);
+	if(bytes == 0 || !cc9_charge(bytes)) return 0;
+	void *p = malloc_core(n);
+	if(!p) cc9_uncharge(bytes);
+	return p;
+}
+
+/* Release a block without adjusting accounting; caller owns accounting. */
+static void free_core(void *p){
 	if(!p) return;
 	/* aligned_alloc blocks carry a sentinel and a different base — never cache. */
 	if(((unsigned long *)p)[-1] != CC9_ALIGN_MAGIC){
@@ -332,6 +476,16 @@ void free(void *p){
 		}
 	}
 	mlock(); free_u(p); munlock(); }
+
+void free(void *p){
+#ifdef CC9_RECURSE_PROBE
+	{ char probe; if (cc9_probe_armed && (unsigned long)&probe < (unsigned long)__cc9_main_stack + (unsigned long)CC9_STACK_BYTES - 64UL*1024*1024) cc9_dump_chain_malloc(); }
+#endif
+	if(!p) return;
+	size_t bytes = cc9_ptr_block_bytes(p, 0);
+	cc9_uncharge(bytes);
+	free_core(p);
+}
 /* malloc_usable_size(p) — the real allocated size of a block, which is >= what
  * was asked for (the request is rounded up to whole Header units).
  *
@@ -381,26 +535,34 @@ void *realloc(void*old,size_t n){
 	if(!old) return malloc(n);
 	if(n==0){ free(old); return 0; }
 	/* An aligned_alloc'd pointer carries the sentinel at old[-1] and its real
-	 * malloc base at old[-2]; size/free must use the base, not old-1. Rare path,
-	 * kept on the K&R allocator under one lock. */
-	if(((unsigned long*)old)[-1] == CC9_ALIGN_MAGIC){
-		void *base = *(void**)((char*)old - 16);
-		Header *bp=(Header*)base-1; size_t blk=(bp->s.size-1)*sizeof(Header);
-		size_t oldsz = blk - (size_t)((char*)old - (char*)base);
-		mlock();
-		char *np=malloc_u(n);
-		if(np){ size_t c=oldsz<n?oldsz:n, i; char*o=old; for(i=0;i<c;i++) np[i]=o[i]; free_u(base); }
-		munlock();
-		return np;
+	 * malloc base at old[-2]; size/free must use the base, not old-1. */
+	void *base;
+	size_t oldblock = cc9_ptr_block_bytes(old, &base);
+	Header *bp = (Header*)base - 1;
+	size_t oldcap = (bp->s.size - 1) * sizeof(Header);
+	size_t offset = (size_t)((char *)old - (char *)base);
+	size_t oldsz = oldcap > offset ? oldcap - offset : 0;
+	if(n <= oldsz) return old;               /* existing block already fits */
+
+	size_t newblock = cc9_predict_block_bytes(n);
+	if(newblock == 0) return 0;
+	size_t extra = 0;
+	if(newblock > oldblock){
+		extra = newblock - oldblock;
+		if(!cc9_charge(extra)) return 0;     /* old block stays valid */
 	}
-	/* Common path (plain block): go through the fast malloc/free (bump/g_class/
-	 * g_big), NOT malloc_u/free_u directly. The old code took the O(n) K&R path on
-	 * every call, so each Rust Vec growth (the bytecode generator's BasicBlock and
-	 * executable vectors) was O(n) — the O(n^2) that made compiling youtube's
-	 * base.js never finish. malloc/free lock themselves, so hold no lock here. */
-	Header *bp=(Header*)old-1; size_t oldsz=(bp->s.size-1)*sizeof(Header);
-	void *np=malloc(n);
-	if(np){ size_t c=oldsz<n?oldsz:n; memcpy(np, old, c); free(old); }
+	void *np = malloc_core(n);
+	if(!np){
+		if(extra) cc9_uncharge(extra);
+		return 0;
+	}
+	/* Replace old accounting with the new block without transiently charging
+	 * both blocks (which would spuriously fail near the ceiling). */
+	if(newblock < oldblock) {
+		cc9_uncharge(oldblock - newblock);
+	}
+	memcpy(np, old, oldsz < n ? oldsz : n);
+	free_core(old);
 	return np;
 }
 /* abort(): raise SIGABRT first so a user-installed handler runs (POSIX), then

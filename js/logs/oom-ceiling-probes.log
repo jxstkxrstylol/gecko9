@@ -1,0 +1,92 @@
+# Gecko9 JS OOM ceiling probes
+# Generated: 2027-01-01T12:16:06Z
+# Host wrapper: js/harness/js-remote.py -> guest js/harness/plan9-agent.c port 20701
+# Guest shell: /tmp/js (js/obj-plan9/dist/bin/js)
+# Target shell SHA-256: 5b7b59f515b74b82d2e25dc99167adf7b201b25472dc4c20fc4ca77a4f44d010
+# Guest runtime: 9front-11952.amd64 QEMU, 1000 MiB RAM, 2 vCPUs
+
+## Direct test cases (OOM-related jit-test files, default ceiling)
+=== bug1972669.js (expect rc0) rc=0 elapsed=0.49s
+stdout: ''
+stderr: ''
+=== bug-2017678.js (allow-oom: expect nonzero + OOM stderr) rc=3 elapsed=1.88s
+stdout: ''
+stderr: '/tmp/js-src/jit-test/tests/strings/bug-2017678.js:23:5 uncaught exception: out of memory\nStack:\n  @/tmp/js-src/jit-test/tests/strings/bug-2017678.js:23:5\n'
+=== grow-large-array.js (allow-oom: expect nonzero + OOM stderr) rc=3 elapsed=2.95s
+stdout: ''
+stderr: 'uncaught exception: out of memory\n'
+
+## Environment override and accounting probes through JS shell
+--- default ceiling, 300 MiB ArrayBuffer [env=None]
+=== probe rc=0 elapsed=0.44s
+stdout: 'caught out of memory\n'
+stderr: ''
+--- GECKO9_MAX_MEM=64M, 300 MiB ArrayBuffer [env=64M]
+=== probe rc=0 elapsed=0.29s
+stdout: 'caught out of memory\n'
+stderr: ''
+--- GECKO9_MAX_MEM=128M, 300 MiB ArrayBuffer [env=128M]
+=== probe rc=0 elapsed=0.29s
+stdout: 'caught out of memory\n'
+stderr: ''
+--- GECKO9_MAX_MEM=256M, 300 MiB ArrayBuffer [env=256M]
+=== probe rc=0 elapsed=0.44s
+stdout: 'caught out of memory\n'
+stderr: ''
+--- GECKO9_MAX_MEM=128M, repeated 64 MiB alloc/free/gc [env=128M]
+=== probe rc=0 elapsed=0.54s
+stdout: 'iter 0 67108864\niter 1 67108864\niter 2 67108864\niter 3 67108864\niter 4 67108864\ndone\n'
+stderr: ''
+--- GECKO9_MAX_MEM=0 (unlimited), 300 MiB ArrayBuffer [env=0]
+=== probe rc=0 elapsed=1.17s
+stdout: 'ok 314572800\ndone\n'
+stderr: ''
+--- invalid GECKO9_MAX_MEM=bogus (falls back to default) [env=bogus]
+=== probe rc=0 elapsed=0.45s
+stdout: 'caught out of memory\n'
+stderr: ''
+
+## Native C allocator accounting probe (/tmp/memprobe3, linked with cc9 runtime)
+# Exercises mmap/munmap shim, failed realloc preserving old block,
+#              post-free reuse, and posix_memalign charge/uncharge.
+--- default ceiling
+/tmp/memprobe3
+start
+mmap32_0=ok
+mmap32_1=ok
+mmap32_2=ok
+mmap32_3=ok
+realloc_src=ok
+realloc_grow300=fail
+realloc_old_intact=ok
+final64=ok
+aligned32=ok rc=0
+done
+term% --- GECKO9_MAX_MEM=128M
+/tmp/memprobe3
+start
+mmap32_0=ok
+mmap32_1=ok
+mmap32_2=ok
+mmap32_3=ok
+realloc_src=ok
+realloc_grow300=fail
+realloc_old_intact=ok
+final64=ok
+aligned32=ok rc=0
+done
+term% --- GECKO9_MAX_MEM=0
+/tmp/memprobe3
+start
+mmap32_0=ok
+mmap32_1=ok
+mmap32_2=ok
+mmap32_3=ok
+realloc_src=ok
+realloc_grow300=ok
+final64=ok
+aligned32=ok rc=0
+done
+term%
+## Guest serial kernel OOM check
+Killed: Insufficient physical memory lines in current serial log: 0

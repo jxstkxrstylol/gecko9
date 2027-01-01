@@ -1,0 +1,24 @@
+== verify pinned runtime source ==
+source manifest ok
+== verify pinned base cc9 archives ==
+base archive hashes ok
+== compile cc9 runtime (clang) ==
+/home/jxstkxrsty/gecko9/rust/cc9/runtime/fs.c:420:16: warning: '/*' within block comment [-Wcomment]
+  420 |  * Leaves *rows/*cols alone unless both parse. */
+      |                ^
+1 warning generated.
+/home/jxstkxrsty/gecko9/rust/cc9/runtime/n9libc.c:742:64: warning: while loop has empty body [-Wempty-body]
+  742 | char *strcpy(char*d,const char*s){ char*r=d; while((*d++=*s++)); return r; }
+      |                                                                ^
+/home/jxstkxrsty/gecko9/rust/cc9/runtime/n9libc.c:742:64: note: put the semicolon on a separate line to silence this warning
+/home/jxstkxrsty/gecko9/rust/cc9/runtime/n9libc.c:744:78: warning: while loop has empty body [-Wempty-body]
+  744 | char *strcat(char*d,const char*s){ char*r=d; while(*d)d++; while((*d++=*s++)); return r; }
+      |                                                                              ^
+/home/jxstkxrsty/gecko9/rust/cc9/runtime/n9libc.c:744:78: note: put the semicolon on a separate line to silence this warning
+2 warnings generated.
+== export cc9_register_child and rename timezone stubs in pinned posix_llvm.o ==
+== replace runtime members in libcc9cxx.a ==
+== output ==
+d58122eae1439629caa11d259562b4276e723d048badf9abf02920808b011268  /home/jxstkxrsty/gecko9/rust/cc9/build/cc9/lib/libcc9cxx.a
+cd8ece37220ee5da85ad57e8f007a10c28008da34980527215aa1a4e67517431  /home/jxstkxrsty/gecko9/rust/cc9/build/cc9/lib/libcc9m.a
+/home/jxstkxrsty/gecko9/rust/cc9/build/cc9

@@ -15,7 +15,7 @@ Native Firefox / Gecko port targeting unmodified stock **9front (`amd64`)** via 
 | **M2.1 (`m2b`)** | Native `argc`/`argv` entry, freestanding string/memory primitives, raw file I/O (`open`/`create`/`read`/`write`/`seek`/`close`), `exits` | `9front-11952.amd64` (2 vCPUs) | **PASS** |
 | **M2.2 (`m2c`)** | Recovered M1 runtime + M2.1 startup/libc + M2.0 page allocator across 8 `rfork` threads and `thread_local` | `9front-11952.amd64` (2 vCPUs) | **PASS** |
 | **M2.3 (Rust PAL & `mio`)** | Native `x86_64-unknown-plan9` Rust `std` PAL overlay (`panic=abort` sysroot) & `/net` TCP listener readiness/`mio` accept tests | 9front-11952.amd64 (2 vCPUs) | **PASS** |
-| **M3 (SpiderMonkey Shell)** | Standalone Mozilla SpiderMonkey JS shell (`/tmp/js`), 50k-object `gc()` stress test, `jit-test` subset (`125` tests: `3` failed, `6` skipped), and `jstests` subset (`141` tests: `6` failed, `1` skipped) | 9front-11952.amd64 (2 vCPUs) | **PASS** |
+| **M3 (SpiderMonkey Shell)** | Standalone Mozilla SpiderMonkey JS shell (`/tmp/js`), 50k-object `gc()` stress test, `jit-test` subset (`125` listed: 0 failed, 6 skipped), and `jstests` subset (`141` collected: 0 failed, 1 skipped) | 9front-11952.amd64 (2 vCPUs) | **PASS** |
 
 ## Source and Artifact Notes
 
@@ -49,3 +49,4 @@ Native Firefox / Gecko port targeting unmodified stock **9front (`amd64`)** via 
 ### Recent Updates
 - **M2.3:** Native compatibility work and automated QEMU serial testing.
 - **Firefox 164 & Rust Audit:** Mapped `std` PAL, POSIX (`pthread`/`mmap`/`poll`), and ELF-to-`a.out` requirements.
+- **JS Runtime Fixes (2026-12/2027-01):** Plan 9 POSIX timezone support (patch 0011) fixed the Date tests; cc9 active-allocation ceiling (`/env/GECKO9_MAX_MEM`, default 384 MiB) and rope-substring fallback (patch 0012) fixed the OOM tests. Both documented JS test subsets now pass with zero failures and zero kernel OOM kills; full-tree `jsapi-tests` and JIT remain blocked/unvalidated.

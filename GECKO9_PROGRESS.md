@@ -536,3 +536,64 @@ This exercises arithmetic, string methods, RegExp, JSON, 50,000 mixed object/pro
 
 - Gecko9 `master` changes committed without pushing: updated `patches/0010-plan9-shell-exit-status.patch`, new `js/harness/js-remote.py` and `js/harness/plan9-agent.c`, all session logs under `js/logs/` including `vm-oom-probes.log`, this ledger entry, README count update, and the M2.0 assessment in `m2/TEST_RESULTS.md`.
 - Firefox checkout `/home/jxstkxrsty/firefox-878c1c96` kept at downstream HEAD `984f47e5d2` with its existing modified `js/src/shell/js.cpp` preserved (patch 0010 update not committed in that checkout).
+
+## Session 2027-01-01 — JS OOM allocation ceiling and rope-substring fallback
+
+### Session identification
+
+- **Date:** 2027-01-01 (UTC/CET).
+- **Agent / model:** OpenCode / DeepSeek V4.1 Flash 1214 Free.
+- **Working directory:** `/home/jxstkxrsty/gecko9`; branch `master`; starting HEAD `14479b7` (`Implement Plan9 POSIX timezone support and fix Date tests`).
+- **Firefox checkout:** `/home/jxstkxrsty/firefox-878c1c96`, base revision `878c1c96...` (Firefox `164.0a1`), downstream HEAD `984f47e5d2`. Existing modified `js/src/shell/js.cpp` and `js/src/vm/DateTime.cpp` were preserved; `js/src/builtin/String.cpp` was modified for patch 0012.
+- **Host / target:** Linux Mint x86_64 host; cc9 cross runtime built from tracked `rust/cc9/runtime/`; tested shell deployed to stock 9front `11952` amd64 under QEMU (`1000M` RAM, `2` vCPUs).
+
+### Starting state
+
+- `CONFIRMED` previous timezone fix (commit `14479b7`, patch `0011`) made all Date tests pass; baseline jstests subset was 140 pass, 0 fail, 1 skip (`js/logs/jstests-tz.log`).
+- `OBSERVED` baseline jit-test subset still failed the three OOM tests (`arrays/grow-large-array.js`, `strings/bug-2017678.js`, `strings/bug1972669.js`) with rc134 kernel kills (`Killed: Insufficient physical memory`) and empty stderr (`js/logs/jit-test-subset.log`).
+- `OBSERVED` `strings/bug1972669.js` slices a ~716 MB rope; `SubstringKernel` flattened it into a contiguous dependent string before the test's later `JSON.stringify` OOM check, causing a kernel kill instead of catchable JS OOM.
+
+### New implementation
+
+- `rust/cc9/runtime/n9libc.c`: added a process-wide active-allocation ceiling so allocation failure returns NULL/ENOMEM and SpiderMonkey's normal JS OOM exception path runs instead of the 9front kernel killing the shell.
+  - `CONFIRMED` ceiling is read once lazily on first allocation via raw `n9_open`/`n9_pread`/`n9_close` from `/env/GECKO9_MAX_MEM`, accepting bytes with optional `K`/`M`/`G` suffix; `0` disables the limit; unset/invalid falls back to `384 MiB` (`CC9_DEFAULT_MAX_MEM`).
+  - `CONFIRMED` atomic `cc9_active_bytes` tracks allocated allocator block bytes (header + alignment padding included). `cc9_charge` uses a CAS loop to reject allocations that would exceed the ceiling; `cc9_uncharge` subtracts on `free`.
+  - `CONFIRMED` split `malloc_core`/`free_core` from public `malloc`/`free`; added `cc9_predict_block_bytes` matching all cc9 allocator size classes and `cc9_ptr_block_bytes` recovering aligned-allocation bases so `aligned_alloc`/`posix_memalign` blocks charge and uncharge accurately.
+  - `CONFIRMED` `realloc` now charges only the size-class delta, handles aligned blocks through the same path, early-returns when existing usable capacity fits, and on failure leaves the old block intact and correctly accounted.
+  - `CONFIRMED` cc9's pinned `mmap`/`munmap` shim is malloc/free-backed, so mapped pages are accounted by the same ceiling; `SOURCE.sha256` updated to `d078989a8cedaa915acdd987bb4061aadb89a11ec17307fec8833363371f06c6  runtime/n9libc.c`.
+- `patches/0012-plan9-rope-substring-oom-fallback.patch`: modified `js/src/builtin/String.cpp`.
+  - Adds `SubstringRopeFallback` and `NewSubstringString`. The normal path still tries `NewDependentString` (flattening rope bases) first, preserving standard behavior when allocation succeeds.
+  - On `isThrowingOutOfMemory()`, calls `cx->recoverFromOutOfMemory()` and builds the substring as a rope over matching subranges rather than flattening, so operations that do not require contiguous chars (such as `slice(0,-1)` in `bug1972669.js`) succeed cheaply and later allocations report catchable JS OOM.
+  - `git diff --check` passed; `git apply --check --reverse` matched the Firefox worktree.
+
+### Build results
+
+- `BUILT` via `rust/cc9/build-runtime.sh` (logs `js/logs/build-runtime-oom.log`, `js/logs/build-runtime-oom2.log`): source manifest ok, base archive hashes ok; final `libcc9cxx.a` SHA-256 `d58122eae1439629caa11d259562b4276e723d048badf9abf02920808b011268`, `libcc9m.a` SHA-256 `cd8ece37220ee5da85ad57e8f007a10c28008da34980527215aa1a4e67517431`.
+- `BUILT` changed `String.cpp` object in full-tree attempt (log `js/logs/build-19.log`); the build still failed later on the known unrelated `jsapi-tests/testPrintError.cpp:19` undeclared `open_memstream`, so full-tree build remains blocked. Repacked `libjs_static.a` (`js/logs/build-20.log`).
+- `BUILT` shell relinked and deployed (`js/logs/build-21.log`, final relink `js/logs/build-22.log`): artifact `js/obj-plan9/dist/bin/js`, 44,167,819 bytes, SHA-256 `5b7b59f515b74b82d2e25dc99167adf7b201b25472dc4c20fc4ca77a4f44d010`.
+- Host/guest transport was recreated in `/tmp/opencode` (stock 9front QEMU VM, `/tmp/opencode/www` HTTP server, `js/harness/plan9-agent.c` agent on guest port 20701, tests extracted at `/tmp/js-src`).
+
+### Test results (native 9front guest)
+
+- `TESTED` **jit-test subset** (125 listed tests, `--jitflags=none --no-xdr`, no test edits/skips from us): `Results: PASS: 125, FAIL: 0, TIMEOUT: 0, SKIP: 6 | 102.1s` and `PASSED ALL` (`js/logs/jit-test-subset-after-oom.log`). Zero failures; 6 harness skips. Because upstream jit-test's PASS counter includes skips, this is 119 runnable tests passed + 6 skipped.
+- `TESTED` **jstests subset** (`non262/JSON Number Math Error Exceptions Array Date`, 141 collected): `Results: PASS: 140, FAIL: 0, TIMEOUT: 0, SKIP: 1 | 118.0s` and `PASS` (`js/logs/jstests-subset-after-oom.log`); failure file `js/logs/jstests-failures-after-oom.txt` empty. Zero failures, 1 skip.
+- `TESTED` guest serial kernel-OOM check during both suite runs: `0` occurrences of `Killed: Insufficient physical memory`.
+- `TESTED` OOM/accounting probes saved in `js/logs/oom-ceiling-probes.log`:
+  - `strings/bug1972669.js`: rc0 in 0.49s with empty stderr.
+  - `strings/bug-2017678.js`: rc3 in 1.88s with `uncaught exception: out of memory`.
+  - `arrays/grow-large-array.js`: rc3 in 2.95s with `uncaught exception: out of memory`.
+  - `GECKO9_MAX_MEM` override: default, `64M`, `128M`, `256M`, and invalid `bogus` (fallback to default) all reject a 300 MiB `ArrayBuffer` with caught `out of memory`; `0` (unlimited) allocates 300 MiB successfully; under `128M` five repeated 64 MiB `ArrayBuffer` alloc/free/gc iterations all succeed, confirming freed bytes are uncharged.
+  - Native C probe `memprobe3` linked with cc9: under default and `128M`, four `mmap`/`munmap` 32 MiB cycles succeed, failed 8 MiB->300 MiB `realloc` leaves old block intact, subsequent 64 MiB allocation succeeds, and 32 MiB `posix_memalign` succeeds; under `GECKO9_MAX_MEM=0`, the 300 MiB realloc succeeds. No kernel OOM kills in the serial log.
+
+### Remaining limitations and blockers
+
+- The ceiling tracks active allocator block bytes, not resident/virtual memory: cc9 retains freed blocks in per-thread/global/big-class caches and growth in the `brk` arena, so process RSS can exceed `GECKO9_MAX_MEM`. It is a configurable allocation guard, not a hard 9front resource limit; setting it too high or `0` can still let the kernel OOM-kill the process.
+- `/env/GECKO9_MAX_MEM` is read once per process on the first allocation; changing it affects newly started processes only. Invalid/overflowing values fall back to the 384 MiB default.
+- Full-tree build remains blocked by unrelated `jsapi-tests/testPrintError.cpp:19` undeclared `open_memstream` (plus previously noted `TestPoisonArea.cpp` `caddr_t` and shared-library `undefined symbol: main`).
+- JIT/Wasm executable memory remains unvalidated (`--disable-jit`); GC `ProtectPages` is a no-op, `madvise` decommit is a successful no-op, `BufferAllocator::shrinkLarge` disabled, and file-backed `AllocateMappedContent`/`DeallocateMappedContent` unverified/incompatible with the malloc-backed mmap shim.
+- Only the fixed JS shell and documented subsets were tested; full suites, Gecko embedding, XPCOM, NSPR/Necko, NSS/TLS, widget/graphics, and multiprocess Firefox were not built or validated.
+
+### Git state (end of session)
+
+- Gecko9 `master` changes committed without pushing: `rust/cc9/runtime/n9libc.c`, `rust/cc9/SOURCE.sha256`, `patches/0012-plan9-rope-substring-oom-fallback.patch`, session build/test/probe logs under `js/logs/`, this ledger entry, and the README status update.
+- Pre-existing untracked file `exit` preserved untouched. Firefox checkout `/home/jxstkxrsty/firefox-878c1c96` remains at downstream HEAD `984f47e5d2` with its existing modified files including `js/src/shell/js.cpp`, `js/src/vm/DateTime.cpp`, and `js/src/builtin/String.cpp` preserved (not committed in that checkout).
