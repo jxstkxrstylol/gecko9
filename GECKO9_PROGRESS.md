@@ -597,3 +597,79 @@ This exercises arithmetic, string methods, RegExp, JSON, 50,000 mixed object/pro
 
 - Gecko9 `master` changes committed without pushing: `rust/cc9/runtime/n9libc.c`, `rust/cc9/SOURCE.sha256`, `patches/0012-plan9-rope-substring-oom-fallback.patch`, session build/test/probe logs under `js/logs/`, this ledger entry, and the README status update.
 - Pre-existing untracked file `exit` preserved untouched. Firefox checkout `/home/jxstkxrsty/firefox-878c1c96` remains at downstream HEAD `984f47e5d2` with its existing modified files including `js/src/shell/js.cpp`, `js/src/vm/DateTime.cpp`, and `js/src/builtin/String.cpp` preserved (not committed in that checkout).
+
+## Session 2027-01-02 — Runtime hardening and reproducible native allocator/JS tests
+
+### Session identification
+
+- **Date:** 2027-01-02 (UTC/CET).
+- **Agent / model:** OpenCode / DeepSeek V4.1 Flash 1214 Free.
+- **Working directory:** `/home/jxstkxrsty/gecko9`; branch `master`; starting HEAD `52038d0` (`Improve native runtime memory management`).
+- **Firefox checkout:** `/home/jxstkxrsty/firefox-878c1c96`, base revision `878c1c96...` (Firefox `164.0a1`), downstream HEAD `984f47e5d2`; modified `js/src/shell/js.cpp`, `js/src/vm/DateTime.cpp`, and `js/src/builtin/String.cpp` preserved.
+- **Host / target:** Linux Mint x86_64 host; cc9 cross runtime built from tracked `rust/cc9/runtime/`; tested native artifacts on stock 9front `11952` amd64 under QEMU (`1000M` RAM, `2` vCPUs, serial socket `/tmp/opencode/rust9-vm/serial.sock`).
+
+### Starting state and runtime hardening (`52038d0`)
+
+- `OBSERVED` previous session left the OOM allocation ceiling and rope fallback at `fea3cf5`; commit `52038d0` tightened the same runtime before the tests below:
+  - `rust/cc9/runtime/n9libc.c`: global allocator accounting/ceiling hardening, `cc9_mem_active_bytes()`/`cc9_mem_limit_bytes()` diagnostics in `rust/cc9/runtime/include/cc9mem.h`, trimmed/non-overflowing `/env/GECKO9_MAX_MEM` parsing, `ENOMEM`/`EINVAL` error reporting, `aligned_alloc`/`posix_memalign` validation and errno preservation, `calloc`/`realloc` overflow and accounting checks, `mmap(SIZE_MAX)` wrapper rejecting the pinned malloc-backed shim's wraparound, `BIG_MAXK=48` bound for `g_big`, charged per-thread `mcache` metadata, and exact-class small-block fallback when `mcache` allocation fails.
+  - `rust/cc9/runtime/pthread.c`: thread slot availability checked before `rfork` with `EAGAIN` on exhaustion, trampoline registers its slot before allocation-capable work, and `thread_teardown()` frees `etls`/`tsd` and releases `mcache` while the slot is still live before marking the thread dead.
+  - `rust/cc9/build-runtime.sh` + `rust/cc9/SOURCE.sha256`: rename pinned `mmap` to `cc9_base_mmap` before supplying the public wrapper; manifest updated.
+- `BUILT` runtime rebuild (`js/logs/build-runtime-hardening.log`): source manifest ok, base archive hashes ok; `libcc9cxx.a` SHA-256 `64b3fcbabb3e250ef5c3bdb0a463061ae123f5d3533e3372ccfb88fac8e07dd6`; `libcc9m.a` unchanged `cd8ece37220ee5da85ad57e8f007a10c28008da34980527215aa1a4e67517431`.
+- `BUILT` shell relink against the hardened runtime (`js/logs/build-shell-hardening.log`): `js/obj-plan9/dist/bin/js`, 44,168,173 bytes, SHA-256 `1304584d58de746c5de9eb11ba2893a9d0f886aec67bff15cfe29feb606b3d74`, copied to guest `/tmp/js`.
+
+### New reproducible native test sources and runners
+
+- `tools/p9guest.py`: host serial-console client, one-shot HTTP file server for guest `hget` over QEMU user networking (`10.0.2.2`), and external `vm.py` fresh-VM wrapper.
+- `rust/cc9/tests/test_allocator.c`: native cc9 allocator test covering exact size-class accounting, `calloc`/multiply overflow, aligned allocation and invalid alignments, `posix_memalign` error contracts, `realloc` same-capacity/grow/shrink-accounting/failure-preserves-old-block, `mmap`/`munmap` and `SIZE_MAX` boundaries, TSD/thread teardown and cache reuse, concurrent stress, and ceiling OOM paths.
+- `rust/cc9/tests/test_mem_limit.c`: fresh-process modes `limit <expected-bytes>`, `ceiling` (exact `4M` boundary), and `thread_fail` (`1M` pthread stack OOM returning `EAGAIN` without charge leak).
+- `rust/cc9/tests/run-native.py`: cross-compiles the two C tests with `js/cc9-clang -O2 -fno-builtin -Wall -Wextra -Wno-non-power-of-two-alignment -Wno-alloc-size`, uploads them to the guest, runs 11 fresh shell processes with `/env/GECKO9_MAX_MEM` set/removed per case, and restores `/env/GECKO9_MAX_MEM` cleanup.
+- `js/tests/oom_gc_recovery.js`: under `GECKO9_MAX_MEM=64M`, holds a 32 MiB `ArrayBuffer`, requests three more 32 MiB buffers per iteration (48 catchable OOMs total), checks the live buffer, drops all references including the typed-array view, runs `gc()`, verifies a recovered 32 MiB buffer and post-recovery JS string, over 16 iterations.
+- `js/tests/rope_substring_fallback.js`: under `GECKO9_MAX_MEM=32M`, builds a 64 MiB rope and runs 24 iterations of rope substrings, nested rope substrings, head/tail checks, and periodic `gc()`, then verifies the ordinary flattening path still returns a linear substring when memory is available.
+- `js/tests/run-native.py`: uploads the built shell and both scripts, runs each in a fresh guest JS shell process with its `GECKO9_MAX_MEM` value, and cleans up the env file.
+
+### Build and test evidence (native 9front under QEMU)
+
+- `TESTED` native C test matrix (`python3 rust/cc9/tests/run-native.py`, log `js/logs/native-cc9-tests.log`; binary hashes `test_allocator` `a6606e8a8af63f87e249be9e779df1c7d2448a8685115bfd07085a62ef8d7614`, `test_mem_limit` `1bebb8ef2ee416bcdb0d8ca703e8c0382a2dd3525d75ff6d5b17ae6d4e3c5f6e`):
+  - `NATIVE_CC9_TEST_SUMMARY cases=11 passed=11 failed=0`, `NATIVE_CC9_TEST_PASS`.
+  - Default `test_allocator` (`-O2 -fno-builtin`): `ALLOCATOR_TEST checks=333 failures=0 active=12240`, `ALLOCATOR_TEST_PASS`.
+  - Environment parsing cases: unset -> `402653184`; `0` -> `18446744073709551615`; `64K` -> `65536`; `1M` -> `1048576`; `4G` -> `4294967296`; `' 2M '` -> `2097152`; `bogus` -> `402653184`; overflow `999999999999999999999M` -> `402653184`.
+  - `ceiling` mode under `4M`: `MEM_LIMIT_TEST checks=17 failures=0 active=12288`, `MEM_LIMIT_TEST_PASS` (nonzero runtime/stdio baseline accepted as `<64 KiB`, exact deltas checked).
+  - `thread_fail` mode under `1M`: `MEM_LIMIT_TEST checks=5 failures=0 active=12288`, `MEM_LIMIT_TEST_PASS`.
+- `TESTED` native constrained-memory JS tests (`python3 js/tests/run-native.py`, log `js/logs/native-js-tests.log`; shell hash above; `oom_gc_recovery.js` SHA-256 `2396cce01b064a026748bcfdd5c65dbe0a9f87e8c2a41929a547ca17b1d89ff9`, `rope_substring_fallback.js` SHA-256 `cb1ab21138bedbaa4a852db1166b6bdf905d780864693711f4a086d40c04cbab`):
+  - `oom_gc_recovery` under `64M`: `OOM_GC_RECOVERY_PASS iterations=16 caught=48`.
+  - `rope_substring_fallback` under `32M`: `ROPE_SUBSTRING_FALLBACK_PASS iterations=24 fallbacks=24 nested=24`.
+  - `NATIVE_JS_TEST_SUMMARY cases=2 passed=2 failed=0`, `NATIVE_JS_TEST_PASS`.
+- `TESTED` upstream jit-test subset after hardening (`--jitflags=none --no-xdr --format automation`, log `js/logs/jit-test-subset-after-hardening.log`): `Results: PASS: 125, FAIL: 0, TIMEOUT: 0, SKIP: 6 | 113.4s`, `PASSED ALL`, `JIT_RC=0`. Upstream's PASS counter includes skips, so 119 runnable tests passed and 6 were skipped by unmodified upstream directives.
+- `TESTED` upstream jstests subset after hardening (`non262/JSON non262/Number non262/Math non262/Error non262/Exceptions non262/Array non262/Date`, `--format automation`, log `js/logs/jstests-subset-after-hardening.log`): `Results: PASS: 140, FAIL: 0, TIMEOUT: 0, SKIP: 1 | 173.2s`, `JSTESTS_RC=0`.
+- `OBSERVED` guest serial kernel-OOM check after all runs: `0` occurrences of `Killed: Insufficient physical memory`.
+- `OBSERVED` test-only issues found and fixed without weakening checks:
+  - `test_mem_limit.c` originally required initial active bytes `0`; runtime/stdio baseline is about `12 KiB`, so it now requires a small nonzero baseline and validates exact relative deltas.
+  - clang `-O2` without `-fno-builtin` eliminated dead alloc/free calls and folded overflow calls without setting `errno`; runner now always compiles with `-fno-builtin`.
+  - `oom_gc_recovery.js` initially kept a `Uint8Array` view alive across `gc()`, pinning the 32 MiB buffer; the test now drops both view and buffer references before GC.
+
+### Exact skipped upstream tests and conditions (no local edits/exclusions)
+
+- `TESTED` jit-test automation output identified six `code 59` skip exits:
+  - `jit-test/tests/basic/basic-fuses.js` — `skip-if: !(getBuildConfiguration('debug')||getBuildConfiguration('fuzzing-defined'))`; observed both false on this release build.
+  - `jit-test/tests/gc/gczeal.js` — `skip-if: !hasFunction["gczeal"]`; release shell lacks `JS_GC_ZEAL` functions (`hasFunction.gczeal` false after prologue stubs).
+  - `jit-test/tests/gc/incremental-state.js` — `skip-if: !hasFunction["gczeal"]`; same reason.
+  - `jit-test/tests/gc/incremental-abort.js` — `skip-if: !getBuildConfiguration("has-gczeal") || (getBuildConfiguration("osx") && getBuildConfiguration("arm64"))`; observed `has-gczeal` false.
+  - `jit-test/tests/arrays/densify-sparse-oom.js` — `skip-if: !hasFunction.oomAtAllocation`; release shell lacks `DEBUG`/`JS_OOM_BREAKPOINT` allocation-failure test functions.
+  - `jit-test/tests/arrays/set-length-oom.js` — `skip-if: !hasFunction.oomAtAllocation`; same reason.
+- `TESTED` jstests automation output identified one `TEST-KNOWN-FAIL ... | (SKIP)`:
+  - `non262/Array/regress-157652.js` — `// |reftest| skip-if(is64Bit||Android) -- No test results`; build ABI is `x86_64-gcc3` (`is64Bit` true), target OS `Plan9` (`Android` false).
+- `CONFIRMED` no upstream test source or directive was modified; all skip conditions were evaluated by the unmodified Mozilla harnesses and shell.
+
+### Remaining limitations and blockers
+
+- Recorded native test runs used the already-running QEMU stock 9front serial VM; the runners' optional `--fresh-vm` path through external `vm.py` was added for reproducibility but was not exercised in these recorded results.
+- The allocation ceiling remains an active-allocator-block accounting guard, not process RSS or a kernel resource limit; caches/`brk` growth can exceed the configured number. `/env/GECKO9_MAX_MEM` is read once per process, so tests use separate processes per value.
+- Skip reasons above reflect this release, non-debug, `--disable-jit` shell configuration; those six jit-test and one jstests files were not run. Full upstream suites remain unrun.
+- Full-tree build still fails on unrelated `jsapi-tests/testPrintError.cpp:19` undeclared `open_memstream` (plus prior `TestPoisonArea.cpp` `caddr_t` and shared-library `undefined symbol: main`).
+- JIT/Wasm executable memory remains unvalidated (`--disable-jit`); GC `ProtectPages` is a no-op, `madvise` decommit is a successful no-op, `BufferAllocator::shrinkLarge` is disabled, and file-backed `AllocateMappedContent`/`DeallocateMappedContent` remains unverified/incompatible with the malloc-backed mmap shim.
+- Gecko embedding, XPCOM startup, NSPR/Necko, NSS/TLS, widget/graphics, and multiprocess Firefox paths remain unbuilt/unvalidated.
+
+### Git state (end of session)
+
+- Gecko9 `master` changes committed without pushing: `tools/p9guest.py`, `rust/cc9/tests/` (`test_allocator.c`, `test_mem_limit.c`, `run-native.py`), `js/tests/` (`oom_gc_recovery.js`, `rope_substring_fallback.js`, `run-native.py`), build/test logs under `js/logs/` (`build-runtime-hardening.log`, `build-shell-hardening.log`, `native-cc9-tests.log`, `native-js-tests.log`, `jit-test-subset-after-hardening.log`, `jstests-subset-after-hardening.log`), this ledger entry, and README updates.
+- Pre-existing untracked file `exit` preserved untouched. Firefox checkout `/home/jxstkxrsty/firefox-878c1c96` remains at downstream HEAD `984f47e5d2` with its existing modified files preserved (not committed in that checkout).

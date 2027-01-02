@@ -15,7 +15,7 @@ Native Firefox / Gecko port targeting unmodified stock **9front (`amd64`)** via 
 | **M2.1 (`m2b`)** | Native `argc`/`argv` entry, freestanding string/memory primitives, raw file I/O (`open`/`create`/`read`/`write`/`seek`/`close`), `exits` | `9front-11952.amd64` (2 vCPUs) | **PASS** |
 | **M2.2 (`m2c`)** | Recovered M1 runtime + M2.1 startup/libc + M2.0 page allocator across 8 `rfork` threads and `thread_local` | `9front-11952.amd64` (2 vCPUs) | **PASS** |
 | **M2.3 (Rust PAL & `mio`)** | Native `x86_64-unknown-plan9` Rust `std` PAL overlay (`panic=abort` sysroot) & `/net` TCP listener readiness/`mio` accept tests | 9front-11952.amd64 (2 vCPUs) | **PASS** |
-| **M3 (SpiderMonkey Shell)** | Standalone Mozilla SpiderMonkey JS shell (`/tmp/js`), 50k-object `gc()` stress test, `jit-test` subset (`125` listed: 0 failed, 6 skipped), and `jstests` subset (`141` collected: 0 failed, 1 skipped) | 9front-11952.amd64 (2 vCPUs) | **PASS** |
+| **M3 (SpiderMonkey Shell)** | Standalone Mozilla SpiderMonkey JS shell (`/tmp/js`), 50k-object `gc()` stress test, native cc9 allocator/ceiling C tests (`11/11` cases), constrained-memory JS tests (`2/2`), `jit-test` subset (`125` listed: `119` passed, `6` skipped, 0 failed), and `jstests` subset (`141` collected: `140` passed, `1` skipped, 0 failed) | 9front-11952.amd64 (2 vCPUs) | **PASS** |
 
 ## Source and Artifact Notes
 
@@ -40,6 +40,44 @@ Native Firefox / Gecko port targeting unmodified stock **9front (`amd64`)** via 
 - `m2d` and `rust/` implement the `x86_64-unknown-plan9` Rust `std` PAL overlay (`panic=abort` sysroot) and native `/net` TCP listener readiness / `mio` accept support.
 - `js/` builds and verifies the standalone Mozilla SpiderMonkey JS shell (`/tmp/js`), 50k-object `gc()` stress test, and `jit-test` / `jstests` suites natively on live 9front.
 
+## Native Test Entry Points (QEMU 9front)
+
+- `python3 rust/cc9/tests/run-native.py` cross-compiles `test_allocator.c` and
+  `test_mem_limit.c` with `js/cc9-clang -O2 -fno-builtin -Wall -Wextra
+  -Wno-non-power-of-two-alignment -Wno-alloc-size`, uploads them over QEMU user
+  networking, and runs 11 fresh-process cases on stock 9front: default
+  allocator/realloc/aligned/mmap/thread/OOM accounting, `/env/GECKO9_MAX_MEM`
+  parsing (`0`, `K`/`M`/`G` suffixes, whitespace, invalid/overflow fallback),
+  the `4M` exact OOM boundary, and `pthread_create` failure under `1M`. The
+  `-fno-builtin` flag is required: without it clang optimizes away dead
+  allocation calls and constant-folds overflow calls without setting `errno`.
+- `python3 js/tests/run-native.py` uploads the built JS shell and runs
+  `js/tests/oom_gc_recovery.js` under `GECKO9_MAX_MEM=64M` (16 iterations,
+  48 caught OOMs with GC recovery) and `js/tests/rope_substring_fallback.js`
+  under `GECKO9_MAX_MEM=32M` (24 iterations of 64 MiB rope slicing, nested
+  rope slicing, and head/tail verification) in fresh JS shell processes.
+- Both runners default to the existing QEMU serial socket
+  (`$GECKO9_VM_SOCKET` or `/tmp/opencode/rust9-vm/serial.sock`); `--fresh-vm`
+  uses the external `$RUST9_VM_DIR/vm.py` harness. Recorded results used a
+  running stock 9front `11952` QEMU VM (1000 MiB RAM, 2 vCPUs).
+- Upstream subset skip reasons on this release `--disable-jit` build
+  (`js/logs/jit-test-subset-after-hardening.log`,
+  `js/logs/jstests-subset-after-hardening.log`):
+  - `jit-test/tests/basic/basic-fuses.js` — `skip-if:
+    !(getBuildConfiguration('debug')||getBuildConfiguration('fuzzing-defined'))`.
+  - `jit-test/tests/gc/gczeal.js` and
+    `jit-test/tests/gc/incremental-state.js` — `skip-if:
+    !hasFunction["gczeal"]` (release shell lacks `JS_GC_ZEAL`).
+  - `jit-test/tests/gc/incremental-abort.js` — `skip-if:
+    !getBuildConfiguration("has-gczeal") || (getBuildConfiguration("osx") &&
+    getBuildConfiguration("arm64"))`.
+  - `jit-test/tests/arrays/densify-sparse-oom.js` and
+    `jit-test/tests/arrays/set-length-oom.js` — `skip-if:
+    !hasFunction.oomAtAllocation` (release shell lacks
+    `DEBUG`/`JS_OOM_BREAKPOINT`).
+  - `jstests` `non262/Array/regress-157652.js` — `skip-if(is64Bit||Android)`
+    (build ABI is `x86_64-gcc3`, so `is64Bit` is true).
+
 ## 2027 Roadmap
 
 - **Runtime & OS Shim (`M2`–`M3`):** Virtual memory (`segbrk`/`segattach`), clocks, file I/O, and `/net` TCP/UDP sockets (`M2.0` GC pages, `M2.1` startup/file I/O, and `M2.2` integrated runtime are verified).
@@ -49,4 +87,4 @@ Native Firefox / Gecko port targeting unmodified stock **9front (`amd64`)** via 
 ### Recent Updates
 - **M2.3:** Native compatibility work and automated QEMU serial testing.
 - **Firefox 164 & Rust Audit:** Mapped `std` PAL, POSIX (`pthread`/`mmap`/`poll`), and ELF-to-`a.out` requirements.
-- **JS Runtime Fixes (2026-12/2027-01):** Plan 9 POSIX timezone support (patch 0011) fixed the Date tests; cc9 active-allocation ceiling (`/env/GECKO9_MAX_MEM`, default 384 MiB) and rope-substring fallback (patch 0012) fixed the OOM tests. Both documented JS test subsets now pass with zero failures and zero kernel OOM kills; full-tree `jsapi-tests` and JIT remain blocked/unvalidated.
+- **JS Runtime Fixes (2026-12/2027-01):** Plan 9 POSIX timezone support (patch 0011) fixed the Date tests; cc9 active-allocation ceiling (`/env/GECKO9_MAX_MEM`, default 384 MiB), allocator/thread lifecycle hardening, and rope-substring fallback (patch 0012) fixed the OOM tests. Both documented JS test subsets now pass with zero failures and zero kernel OOM kills; native C allocator tests (`11/11`) and constrained-memory JS tests (`2/2`) pass under QEMU. Full-tree `jsapi-tests` and JIT remain blocked/unvalidated.

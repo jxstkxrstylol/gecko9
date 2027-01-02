@@ -1,0 +1,23 @@
+# Gecko9 native constrained-memory JS tests
+# Generated: 2027-01-02T13:46:25Z
+# JS shell: /home/jxstkxrsty/gecko9/js/obj-plan9/dist/bin/js bytes=44168173 sha256=1304584d58de746c5de9eb11ba2893a9d0f886aec67bff15cfe29feb606b3d74
+# Test oom_gc_recovery.js: bytes=2521 sha256=2396cce01b064a026748bcfdd5c65dbe0a9f87e8c2a41929a547ca17b1d89ff9
+# Test rope_substring_fallback.js: bytes=2671 sha256=cb1ab21138bedbaa4a852db1166b6bdf905d780864693711f4a086d40c04cbab
+# Target: running QEMU stock 9front VM serial socket default
+
+=== CASE oom_gc_recovery GECKO9_MAX_MEM=64M elapsed=2.00s
+if (/tmp/gecko9_js /tmp/gecko9_oom_gc_recovery.js) echo GECKO9_CASE_RC0
+OOM_GC_RECOVERY_PASS iterations=16 caught=48
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS oom_gc_recovery
+
+=== CASE rope_substring_fallback GECKO9_MAX_MEM=32M elapsed=0.40s
+if (/tmp/gecko9_js /tmp/gecko9_rope_substring_fallback.js) echo GECKO9_CASE_RC0
+ROPE_SUBSTRING_FALLBACK_PASS iterations=24 fallbacks=24 nested=24
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS rope_substring_fallback
+
+NATIVE_JS_TEST_SUMMARY cases=2 passed=2 failed=0
+NATIVE_JS_TEST_PASS

@@ -1,0 +1,115 @@
+# Gecko9 native cc9 allocator tests
+# Generated: 2027-01-02T13:45:15Z
+# Host compiler: /home/jxstkxrsty/gecko9/js/cc9-clang
+# CFLAGS: -O2 -fno-builtin -Wall -Wextra -Wno-non-power-of-two-alignment -Wno-alloc-size
+# Target: running QEMU stock 9front VM serial socket default
+BUILD /home/jxstkxrsty/gecko9/js/cc9-clang -O2 -fno-builtin -Wall -Wextra -Wno-non-power-of-two-alignment -Wno-alloc-size /home/jxstkxrsty/gecko9/rust/cc9/tests/test_allocator.c -o /home/jxstkxrsty/gecko9/rust/cc9/build/tests/test_allocator
+BUILD /home/jxstkxrsty/gecko9/js/cc9-clang -O2 -fno-builtin -Wall -Wextra -Wno-non-power-of-two-alignment -Wno-alloc-size /home/jxstkxrsty/gecko9/rust/cc9/tests/test_mem_limit.c -o /home/jxstkxrsty/gecko9/rust/cc9/build/tests/test_mem_limit
+# Binary test_allocator: /home/jxstkxrsty/gecko9/rust/cc9/build/tests/test_allocator bytes=509242 sha256=a6606e8a8af63f87e249be9e779df1c7d2448a8685115bfd07085a62ef8d7614
+# Binary test_mem_limit: /home/jxstkxrsty/gecko9/rust/cc9/build/tests/test_mem_limit bytes=495606 sha256=1bebb8ef2ee416bcdb0d8ca703e8c0382a2dd3525d75ff6d5b17ae6d4e3c5f6e
+# Runtime libcc9cxx.a sha256=64b3fcbabb3e250ef5c3bdb0a463061ae123f5d3533e3372ccfb88fac8e07dd6
+# Runtime libcc9m.a sha256=cd8ece37220ee5da85ad57e8f007a10c28008da34980527215aa1a4e67517431
+
+=== CASE allocator_default env=None elapsed=0.60s
+if (/tmp/gecko9_test_allocator) echo GECKO9_CASE_RC0
+ALLOCATOR_TEST_BEGIN
+accounting: baseline=12240
+oom: limit=402653184 active=12240
+ALLOCATOR_TEST checks=333 failures=0 active=12240
+ALLOCATOR_TEST_PASS
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS allocator_default
+
+=== CASE limit_default env=None elapsed=0.20s
+if (/tmp/gecko9_test_mem_limit limit 402653184) echo GECKO9_CASE_RC0
+MEM_LIMIT_TEST_BEGIN mode=limit
+MEM_LIMIT_TEST checks=1 failures=0 active=12240
+MEM_LIMIT_TEST_PASS
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS limit_default
+
+=== CASE limit_unlimited env='0' elapsed=0.20s
+if (/tmp/gecko9_test_mem_limit limit 18446744073709551615) echo GECKO9_CASE_RC0
+MEM_LIMIT_TEST_BEGIN mode=limit
+MEM_LIMIT_TEST checks=1 failures=0 active=12288
+MEM_LIMIT_TEST_PASS
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS limit_unlimited
+
+=== CASE limit_suffix_k env='64K' elapsed=0.20s
+if (/tmp/gecko9_test_mem_limit limit 65536) echo GECKO9_CASE_RC0
+MEM_LIMIT_TEST_BEGIN mode=limit
+MEM_LIMIT_TEST checks=1 failures=0 active=12288
+MEM_LIMIT_TEST_PASS
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS limit_suffix_k
+
+=== CASE limit_suffix_m env='1M' elapsed=0.20s
+if (/tmp/gecko9_test_mem_limit limit 1048576) echo GECKO9_CASE_RC0
+MEM_LIMIT_TEST_BEGIN mode=limit
+MEM_LIMIT_TEST checks=1 failures=0 active=12288
+MEM_LIMIT_TEST_PASS
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS limit_suffix_m
+
+=== CASE limit_suffix_g env='4G' elapsed=0.20s
+if (/tmp/gecko9_test_mem_limit limit 4294967296) echo GECKO9_CASE_RC0
+MEM_LIMIT_TEST_BEGIN mode=limit
+MEM_LIMIT_TEST checks=1 failures=0 active=12288
+MEM_LIMIT_TEST_PASS
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS limit_suffix_g
+
+=== CASE limit_whitespace_suffix env="' 2M '" elapsed=0.20s
+if (/tmp/gecko9_test_mem_limit limit 2097152) echo GECKO9_CASE_RC0
+MEM_LIMIT_TEST_BEGIN mode=limit
+MEM_LIMIT_TEST checks=1 failures=0 active=12288
+MEM_LIMIT_TEST_PASS
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS limit_whitespace_suffix
+
+=== CASE limit_invalid_fallback env='bogus' elapsed=0.20s
+if (/tmp/gecko9_test_mem_limit limit 402653184) echo GECKO9_CASE_RC0
+MEM_LIMIT_TEST_BEGIN mode=limit
+MEM_LIMIT_TEST checks=1 failures=0 active=12288
+MEM_LIMIT_TEST_PASS
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS limit_invalid_fallback
+
+=== CASE limit_overflow_fallback env='999999999999999999999M' elapsed=0.20s
+if (/tmp/gecko9_test_mem_limit limit 402653184) echo GECKO9_CASE_RC0
+MEM_LIMIT_TEST_BEGIN mode=limit
+MEM_LIMIT_TEST checks=1 failures=0 active=12304
+MEM_LIMIT_TEST_PASS
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS limit_overflow_fallback
+
+=== CASE ceiling_4m_boundary env='4M' elapsed=0.20s
+if (/tmp/gecko9_test_mem_limit ceiling) echo GECKO9_CASE_RC0
+MEM_LIMIT_TEST_BEGIN mode=ceiling
+MEM_LIMIT_TEST checks=17 failures=0 active=12288
+MEM_LIMIT_TEST_PASS
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS ceiling_4m_boundary
+
+=== CASE thread_oom_1m env='1M' elapsed=0.20s
+if (/tmp/gecko9_test_mem_limit thread_fail) echo GECKO9_CASE_RC0
+MEM_LIMIT_TEST_BEGIN mode=thread_fail
+MEM_LIMIT_TEST checks=5 failures=0 active=12288
+MEM_LIMIT_TEST_PASS
+GECKO9_CASE_RC0
+term%
+=== CASE_PASS thread_oom_1m
+
+NATIVE_CC9_TEST_SUMMARY cases=11 passed=11 failed=0
+NATIVE_CC9_TEST_PASS
